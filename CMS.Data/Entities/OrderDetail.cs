@@ -1,10 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
 namespace CMS.Data.Entities
@@ -22,10 +16,12 @@ namespace CMS.Data.Entities
         // Khóa ngoại liên kết với sản phẩm
         public int ProductId { get; set; }
 
-        // Số lượng sản phẩm trong đơn hàng
+        // Số lượng sản phẩm trong đơn hàng, phải lớn hơn 0
+        [Range(1, int.MaxValue, ErrorMessage = "Số lượng phải lớn hơn 0")]
         public int Quantity { get; set; }
 
-        // Giá sản phẩm tại thời điểm đặt hàng
+        // Giá sản phẩm tại thời điểm đặt hàng, không được âm
+        [Range(0, double.MaxValue, ErrorMessage = "Đơn giá không được âm")]
         [Column(TypeName = "decimal(18,2)")]
         public decimal UnitPrice { get; set; }
 

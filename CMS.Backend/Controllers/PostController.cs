@@ -17,7 +17,7 @@ using System;
 
 namespace CMS.Backend.Controllers
 {
-    [Authorize]
+    [Authorize(Roles = "Admin,Editor")]
     public class PostController : Controller
     {
         private readonly ApplicationDbContext _context;

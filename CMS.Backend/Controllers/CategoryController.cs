@@ -6,7 +6,7 @@ using System.Linq;
 
 namespace CMS.Backend.Controllers
 {
-    [Authorize]
+    [Authorize(Roles = "Admin,Editor")]
     public class CategoryController : Controller
     {
         private readonly ApplicationDbContext _context;

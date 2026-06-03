@@ -1,8 +1,4 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
@@ -23,11 +19,12 @@ namespace CMS.Data.Entities
         public string? Description { get; set; }
 
         // Giá sản phẩm, không được nhỏ hơn 0
-        [Range(0, double.MaxValue)]
+        [Range(0, double.MaxValue, ErrorMessage = "Giá sản phẩm không được âm")]
         [Column(TypeName = "decimal(18,2)")]
         public decimal Price { get; set; }
 
-        // Số lượng tồn kho
+        // Số lượng tồn kho, không được nhỏ hơn 0
+        [Range(0, int.MaxValue, ErrorMessage = "Số lượng tồn kho không được âm")]
         public int StockQuantity { get; set; }
 
         // Đường dẫn hình ảnh sản phẩm

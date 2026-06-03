@@ -1,10 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 
 namespace CMS.Data.Entities
@@ -17,12 +11,12 @@ namespace CMS.Data.Entities
         public int Id { get; set; }
 
         // Họ tên khách hàng, bắt buộc nhập
-        [Required]
+        [Required(ErrorMessage = "Họ tên khách hàng không được để trống")]
         public string FullName { get; set; }
 
         // Email khách hàng, bắt buộc nhập và đúng định dạng email
-        [Required]
-        [EmailAddress]
+        [Required(ErrorMessage = "Email không được để trống")]
+        [EmailAddress(ErrorMessage = "Email không đúng định dạng")]
         public string Email { get; set; }
 
         // Số điện thoại khách hàng
@@ -32,7 +26,7 @@ namespace CMS.Data.Entities
         public string? Address { get; set; }
 
         // Mật khẩu khách hàng, bắt buộc nhập
-        [Required]
+        [Required(ErrorMessage = "Mật khẩu không được để trống")]
         public string Password { get; set; }
 
         // Danh sách đơn hàng của khách hàng
