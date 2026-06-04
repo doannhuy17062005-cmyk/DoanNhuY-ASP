@@ -18,6 +18,7 @@ namespace CMS.Backend.Controllers
             _context = context;
         }
 
+        // GET: /api/Orders
         [HttpGet]
         public IActionResult GetAll()
         {
@@ -31,13 +32,17 @@ namespace CMS.Backend.Controllers
                     o.CustomerId,
                     CustomerName = o.Customer != null ? o.Customer.FullName : "",
                     o.Status,
-                    o.Notes
+                    o.Notes,
+                    TotalAmount = _context.OrderDetails
+                        .Where(od => od.OrderId == o.Id)
+                        .Sum(od => od.Quantity * od.UnitPrice)
                 })
                 .ToList();
 
             return Ok(orders);
         }
 
+        // GET: /api/Orders/1
         [HttpGet("{id}")]
         public IActionResult GetDetail(int id)
         {
@@ -51,7 +56,10 @@ namespace CMS.Backend.Controllers
                     o.CustomerId,
                     CustomerName = o.Customer != null ? o.Customer.FullName : "",
                     o.Status,
-                    o.Notes
+                    o.Notes,
+                    TotalAmount = _context.OrderDetails
+                        .Where(od => od.OrderId == o.Id)
+                        .Sum(od => od.Quantity * od.UnitPrice)
                 })
                 .FirstOrDefault();
 
@@ -63,22 +71,155 @@ namespace CMS.Backend.Controllers
             return Ok(order);
         }
 
+        // POST: /api/Orders
+        // React gửi giỏ hàng lên API này để tạo Order + OrderDetail + trừ tồn kho
+        [AllowAnonymous]
         [HttpPost]
-        public IActionResult Create(Order model)
+        public IActionResult CreateOrder(OrderCheckoutRequest request)
         {
-            if (!ModelState.IsValid)
+            if (request == null)
             {
-                return BadRequest(ModelState);
+                return BadRequest(new { message = "Dữ liệu đặt hàng không hợp lệ" });
             }
 
-            model.OrderDate = DateTime.Now;
+            if (request.Items == null || !request.Items.Any())
+            {
+                return BadRequest(new { message = "Giỏ hàng đang trống" });
+            }
 
-            _context.Orders.Add(model);
+            Customer? customer = null;
+
+            // Nếu frontend có CustomerId thì lấy khách hàng cũ
+            if (request.CustomerId.HasValue && request.CustomerId.Value > 0)
+            {
+                customer = _context.Customers.Find(request.CustomerId.Value);
+            }
+
+            // Nếu chưa có CustomerId thì tìm theo Email hoặc tạo khách hàng mới
+            if (customer == null)
+            {
+                if (string.IsNullOrWhiteSpace(request.FullName))
+                {
+                    return BadRequest(new { message = "Vui lòng nhập họ tên khách hàng" });
+                }
+
+                if (string.IsNullOrWhiteSpace(request.Email))
+                {
+                    return BadRequest(new { message = "Vui lòng nhập email khách hàng" });
+                }
+
+                customer = _context.Customers.FirstOrDefault(c => c.Email == request.Email);
+
+                if (customer == null)
+                {
+                    customer = new Customer
+                    {
+                        FullName = request.FullName,
+                        Email = request.Email,
+                        Phone = request.Phone,
+                        Address = request.Address,
+                        Password = string.IsNullOrWhiteSpace(request.Password) ? "123456" : request.Password
+                    };
+
+                    _context.Customers.Add(customer);
+                    _context.SaveChanges();
+                }
+            }
+
+            // Tạo đơn hàng
+            var order = new Order
+            {
+                CustomerId = customer.Id,
+                OrderDate = DateTime.Now,
+                Status = 0,
+                Notes = $"Phương thức thanh toán: {request.PaymentMethod}. Ghi chú: {request.Note}"
+            };
+
+            _context.Orders.Add(order);
             _context.SaveChanges();
 
-            return CreatedAtAction(nameof(GetDetail), new { id = model.Id }, model);
+            decimal totalAmount = 0;
+
+            // Tạo chi tiết đơn hàng và trừ tồn kho
+            foreach (var item in request.Items)
+            {
+                if (item.Quantity <= 0)
+                {
+                    return BadRequest(new { message = "Số lượng sản phẩm phải lớn hơn 0" });
+                }
+
+                var product = _context.Products.FirstOrDefault(p => p.Id == item.ProductId);
+
+                if (product == null)
+                {
+                    return BadRequest(new { message = $"Không tìm thấy sản phẩm ID = {item.ProductId}" });
+                }
+
+                if (product.StockQuantity < item.Quantity)
+                {
+                    return BadRequest(new { message = $"Sản phẩm {product.Name} không đủ tồn kho" });
+                }
+
+                var orderDetail = new OrderDetail
+                {
+                    OrderId = order.Id,
+                    ProductId = product.Id,
+                    Quantity = item.Quantity,
+                    UnitPrice = product.Price
+                };
+
+                product.StockQuantity -= item.Quantity;
+                totalAmount += product.Price * item.Quantity;
+
+                _context.OrderDetails.Add(orderDetail);
+            }
+
+            _context.SaveChanges();
+
+            return Ok(new
+            {
+                message = "Đặt hàng thành công",
+                orderId = order.Id,
+                customerId = customer.Id,
+                customerName = customer.FullName,
+                totalAmount = totalAmount
+            });
         }
 
+        // GET: /api/Orders/customer/1
+        // Xem lịch sử đơn hàng của khách hàng
+        [AllowAnonymous]
+        [HttpGet("customer/{customerId}")]
+        public IActionResult GetByCustomer(int customerId)
+        {
+            var customer = _context.Customers.Find(customerId);
+
+            if (customer == null)
+            {
+                return NotFound(new { message = "Không tìm thấy khách hàng" });
+            }
+
+            var orders = _context.Orders
+                .Where(o => o.CustomerId == customerId)
+                .OrderByDescending(o => o.Id)
+                .Select(o => new
+                {
+                    o.Id,
+                    o.OrderDate,
+                    o.CustomerId,
+                    CustomerName = customer.FullName,
+                    o.Status,
+                    o.Notes,
+                    TotalAmount = _context.OrderDetails
+                        .Where(od => od.OrderId == o.Id)
+                        .Sum(od => od.Quantity * od.UnitPrice)
+                })
+                .ToList();
+
+            return Ok(orders);
+        }
+
+        // PUT: /api/Orders/1
         [HttpPut("{id}")]
         public IActionResult Update(int id, Order model)
         {
@@ -110,6 +251,7 @@ namespace CMS.Backend.Controllers
             });
         }
 
+        // DELETE: /api/Orders/1
         [HttpDelete("{id}")]
         public IActionResult Delete(int id)
         {
@@ -132,5 +274,27 @@ namespace CMS.Backend.Controllers
 
             return Ok(new { message = "Xóa đơn hàng thành công" });
         }
+    }
+
+    public class OrderCheckoutRequest
+    {
+        public int? CustomerId { get; set; }
+
+        public string? FullName { get; set; }
+        public string? Email { get; set; }
+        public string? Phone { get; set; }
+        public string? Address { get; set; }
+        public string? Password { get; set; }
+
+        public string? PaymentMethod { get; set; }
+        public string? Note { get; set; }
+
+        public List<OrderCheckoutItemRequest> Items { get; set; }
+    }
+
+    public class OrderCheckoutItemRequest
+    {
+        public int ProductId { get; set; }
+        public int Quantity { get; set; }
     }
 }

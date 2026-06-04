@@ -63,6 +63,6 @@ app.UseAuthorization();  // BƯỚC B: Xác nhận "Anh được làm gì?" (Ki�
 
 app.MapControllerRoute(
     name: "default",
-    pattern: "{controller=Home}/{action=Index}/{id?}");
+    pattern: "{controller=Account}/{action=Login}/{id?}");
 
 app.Run();
