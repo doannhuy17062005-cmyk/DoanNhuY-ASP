@@ -1,5 +1,4 @@
-﻿using System;
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
 namespace CMS.Data.Entities
@@ -13,7 +12,7 @@ namespace CMS.Data.Entities
 
         // Tên sản phẩm, bắt buộc nhập
         [Required(ErrorMessage = "Tên sản phẩm không được để trống")]
-        public string Name { get; set; }
+        public string Name { get; set; } = string.Empty;
 
         // Mô tả sản phẩm
         public string? Description { get; set; }

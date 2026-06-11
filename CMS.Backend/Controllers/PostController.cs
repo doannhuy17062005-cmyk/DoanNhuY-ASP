@@ -2,7 +2,7 @@
 * MSSV: 2123110511
 * Lớp: CCQ2311M
 * Ngày sửa: 30/05/2026
-* Mô tả: Controller quản lý bài viết gồm Index, Details, Create, Delete và Edit
+* Mô tả: Controller quản lý bài viết gồm Index, Details, Create, Edit và Delete
 */
 
 using Microsoft.AspNetCore.Mvc;
@@ -11,7 +11,6 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using CMS.Data;
 using CMS.Data.Entities;
 using Microsoft.AspNetCore.Authorization;
-using System.Linq;
 using System.IO;
 using System;
 
@@ -27,23 +26,23 @@ namespace CMS.Backend.Controllers
             _context = context;
         }
 
-        // Action hiển thị danh sách bài viết
+        // Hiển thị danh sách bài viết
         public IActionResult Index()
         {
             var posts = _context.Posts
-                                .Include(p => p.Category)
-                                .OrderByDescending(p => p.CreatedDate)
-                                .ToList();
+                .Include(p => p.Category)
+                .OrderByDescending(p => p.CreatedDate)
+                .ToList();
 
             return View(posts);
         }
 
-        // Action Xem chi tiết bài viết
+        // Xem chi tiết bài viết
         public IActionResult Details(int id)
         {
             var post = _context.Posts
-                               .Include(p => p.Category)
-                               .FirstOrDefault(p => p.Id == id);
+                .Include(p => p.Category)
+                .FirstOrDefault(p => p.Id == id);
 
             if (post == null)
             {
@@ -53,7 +52,7 @@ namespace CMS.Backend.Controllers
             return View(post);
         }
 
-        // 1. Hàm hiển thị form tạo mới (GET)
+        // Hiển thị form thêm bài viết
         [HttpGet]
         public IActionResult Create()
         {
@@ -61,7 +60,7 @@ namespace CMS.Backend.Controllers
             return View();
         }
 
-        // 2. Hàm xử lý lưu bài viết (POST)
+        // Xử lý thêm bài viết
         [HttpPost]
         [ValidateAntiForgeryToken]
         public IActionResult Create(Post model, IFormFile uploadImage)
@@ -69,7 +68,11 @@ namespace CMS.Backend.Controllers
             if (uploadImage != null && uploadImage.Length > 0)
             {
                 string folder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads");
-                if (!Directory.Exists(folder)) Directory.CreateDirectory(folder);
+
+                if (!Directory.Exists(folder))
+                {
+                    Directory.CreateDirectory(folder);
+                }
 
                 string fileName = Guid.NewGuid().ToString() + Path.GetExtension(uploadImage.FileName);
                 string filePath = Path.Combine(folder, fileName);
@@ -88,38 +91,42 @@ namespace CMS.Backend.Controllers
             return RedirectToAction("Index");
         }
 
-        // 3. Hàm Xóa bài viết
-        public IActionResult Delete(int id)
-        {
-            var post = _context.Posts.Find(id);
-            if (post != null)
-            {
-                _context.Posts.Remove(post);
-                _context.SaveChanges();
-            }
-            return RedirectToAction("Index");
-        }
-
-        // 4. Hàm hiển thị form chỉnh sửa (GET)
+        // Hiển thị form sửa bài viết
         [HttpGet]
         public IActionResult Edit(int id)
         {
             var post = _context.Posts.Find(id);
-            if (post == null) return NotFound();
+
+            if (post == null)
+            {
+                return NotFound();
+            }
 
             ViewBag.CategoryList = new SelectList(_context.Categories, "Id", "Name", post.CategoryId);
+
             return View(post);
         }
 
-        // 5. Hàm xử lý cập nhật bài viết (POST)
+        // Xử lý cập nhật bài viết
         [HttpPost]
         [ValidateAntiForgeryToken]
         public IActionResult Edit(Post model, IFormFile uploadImage)
         {
+            var oldPost = _context.Posts.AsNoTracking().FirstOrDefault(p => p.Id == model.Id);
+
+            if (oldPost == null)
+            {
+                return NotFound();
+            }
+
             if (uploadImage != null && uploadImage.Length > 0)
             {
                 string folder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads");
-                if (!Directory.Exists(folder)) Directory.CreateDirectory(folder);
+
+                if (!Directory.Exists(folder))
+                {
+                    Directory.CreateDirectory(folder);
+                }
 
                 string fileName = Guid.NewGuid().ToString() + Path.GetExtension(uploadImage.FileName);
                 string filePath = Path.Combine(folder, fileName);
@@ -128,17 +135,31 @@ namespace CMS.Backend.Controllers
                 {
                     uploadImage.CopyTo(stream);
                 }
+
                 model.ImageUrl = "/uploads/" + fileName;
             }
             else
             {
-                // Giữ lại ảnh cũ nếu không thay đổi ảnh
-                var oldPost = _context.Posts.AsNoTracking().FirstOrDefault(p => p.Id == model.Id);
-                if (oldPost != null) model.ImageUrl = oldPost.ImageUrl;
+                model.ImageUrl = oldPost.ImageUrl;
             }
 
             _context.Posts.Update(model);
             _context.SaveChanges();
+
+            return RedirectToAction("Index");
+        }
+
+        // Xóa bài viết
+        public IActionResult Delete(int id)
+        {
+            var post = _context.Posts.Find(id);
+
+            if (post != null)
+            {
+                _context.Posts.Remove(post);
+                _context.SaveChanges();
+            }
+
             return RedirectToAction("Index");
         }
     }

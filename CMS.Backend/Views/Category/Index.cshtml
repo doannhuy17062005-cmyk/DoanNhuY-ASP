@@ -10,16 +10,15 @@
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h2 class="text-success fw-bold m-0 text-uppercase" style="letter-spacing: 1px;">Quản Lý Danh Mục Bài Viết</h2>
         <a asp-controller="Category" asp-action="Create" class="btn btn-success btn-sm px-3 py-2 fw-semibold shadow-sm">
-            <i class="bi bi-plus-lg"></i> + Thêm danh mục mới
+            Thêm danh mục mới
         </a>
     </div>
 
     @if (TempData["ErrorMessage"] != null)
     {
-        <div class="alert alert-danger alert-dismissible fade show shadow-sm border-start border-danger border-3" role="alert">
-            <i class="bi bi-exclamation-triangle-fill me-2"></i> @TempData["ErrorMessage"]
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
+        <a asp-controller="Category" asp-action="Create" class="btn btn-success btn-sm px-3 py-2 fw-semibold shadow-sm">
+            <i class="bi bi-plus-lg"></i> Thêm danh mục mới
+        </a>
     }
 
     @if (TempData["SuccessMessage"] != null)

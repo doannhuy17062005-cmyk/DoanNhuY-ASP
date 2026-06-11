@@ -1,0 +1,84 @@
+﻿@model CMS.Data.Entities.Product
+
+@{
+    Layout = "_LayoutAdmin";
+    ViewData["Title"] = "Sửa sản phẩm";
+}
+
+<div class="container mt-4">
+    <h2 class="text-success fw-bold text-uppercase text-center mb-4">
+        Sửa sản phẩm
+    </h2>
+
+    <div class="card shadow-sm border-0">
+        <div class="card-body">
+            <form asp-action="Edit" method="post" enctype="multipart/form-data">
+                @Html.AntiForgeryToken()
+
+                <input type="hidden" asp-for="Id" />
+                <input type="hidden" asp-for="ImageUrl" />
+
+                <div class="mb-3">
+                    <label class="form-label">Tên sản phẩm</label>
+                    <input asp-for="Name" class="form-control" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Mô tả</label>
+                    <textarea asp-for="Description" class="form-control" rows="4"></textarea>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Giá</label>
+                    <input asp-for="Price" class="form-control" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Tồn kho</label>
+                    <input asp-for="StockQuantity" class="form-control" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Ảnh sản phẩm hiện tại:</label>
+                    <br />
+
+                    @if (!string.IsNullOrEmpty(Model.ImageUrl))
+                    {
+                        <img src="@Model.ImageUrl"
+                             alt="@Model.Name"
+                             style="width:220px;height:140px;object-fit:cover;border-radius:8px;border:1px solid #ddd;" />
+                    }
+                    else
+                    {
+                        <p class="text-muted">Chưa có ảnh</p>
+                    }
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Tải ảnh sản phẩm mới:</label>
+                    <input type="file" name="uploadImage" class="form-control" accept="image/*" />
+                    <small class="text-muted">
+                        Nếu không chọn ảnh mới thì hệ thống sẽ giữ ảnh cũ.
+                    </small>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Danh mục sản phẩm</label>
+                    <select asp-for="CategoryProductId"
+                            asp-items="ViewBag.CategoryProductList"
+                            class="form-select">
+                        <option value="">-- Chọn danh mục --</option>
+                    </select>
+                </div>
+
+                <button type="submit" class="btn btn-success">
+                    Cập nhật
+                </button>
+
+                <a asp-action="Index" class="btn btn-secondary">
+                    Quay lại
+                </a>
+            </form>
+        </div>
+    </div>
+</div>

@@ -32,6 +32,10 @@ namespace CMS.Backend.Controllers
                     o.CustomerId,
                     CustomerName = o.Customer != null ? o.Customer.FullName : "",
                     o.Status,
+                    StatusText =
+                        o.Status == 0 ? "Chờ duyệt" :
+                        o.Status == 1 ? "Đang giao" :
+                        o.Status == 2 ? "Hoàn thành" : "Không xác định",
                     o.Notes,
                     TotalAmount = _context.OrderDetails
                         .Where(od => od.OrderId == o.Id)
@@ -56,6 +60,10 @@ namespace CMS.Backend.Controllers
                     o.CustomerId,
                     CustomerName = o.Customer != null ? o.Customer.FullName : "",
                     o.Status,
+                    StatusText =
+                        o.Status == 0 ? "Chờ duyệt" :
+                        o.Status == 1 ? "Đang giao" :
+                        o.Status == 2 ? "Hoàn thành" : "Không xác định",
                     o.Notes,
                     TotalAmount = _context.OrderDetails
                         .Where(od => od.OrderId == o.Id)
@@ -89,13 +97,11 @@ namespace CMS.Backend.Controllers
 
             Customer? customer = null;
 
-            // Nếu frontend có CustomerId thì lấy khách hàng cũ
             if (request.CustomerId.HasValue && request.CustomerId.Value > 0)
             {
                 customer = _context.Customers.Find(request.CustomerId.Value);
             }
 
-            // Nếu chưa có CustomerId thì tìm theo Email hoặc tạo khách hàng mới
             if (customer == null)
             {
                 if (string.IsNullOrWhiteSpace(request.FullName))
@@ -126,12 +132,11 @@ namespace CMS.Backend.Controllers
                 }
             }
 
-            // Tạo đơn hàng
             var order = new Order
             {
                 CustomerId = customer.Id,
                 OrderDate = DateTime.Now,
-                Status = 0,
+                Status = 0, // 0 = Chờ duyệt
                 Notes = $"Phương thức thanh toán: {request.PaymentMethod}. Ghi chú: {request.Note}"
             };
 
@@ -140,7 +145,6 @@ namespace CMS.Backend.Controllers
 
             decimal totalAmount = 0;
 
-            // Tạo chi tiết đơn hàng và trừ tồn kho
             foreach (var item in request.Items)
             {
                 if (item.Quantity <= 0)
@@ -187,7 +191,6 @@ namespace CMS.Backend.Controllers
         }
 
         // GET: /api/Orders/customer/1
-        // Xem lịch sử đơn hàng của khách hàng
         [AllowAnonymous]
         [HttpGet("customer/{customerId}")]
         public IActionResult GetByCustomer(int customerId)
@@ -209,6 +212,10 @@ namespace CMS.Backend.Controllers
                     o.CustomerId,
                     CustomerName = customer.FullName,
                     o.Status,
+                    StatusText =
+                        o.Status == 0 ? "Chờ duyệt" :
+                        o.Status == 1 ? "Đang giao" :
+                        o.Status == 2 ? "Hoàn thành" : "Không xác định",
                     o.Notes,
                     TotalAmount = _context.OrderDetails
                         .Where(od => od.OrderId == o.Id)
@@ -243,9 +250,62 @@ namespace CMS.Backend.Controllers
 
             return Ok(new
             {
+                message = "Cập nhật đơn hàng thành công",
                 order.Id,
                 order.OrderDate,
                 order.CustomerId,
+                order.Status,
+                order.Notes
+            });
+        }
+
+        // PUT: /api/Orders/approve/1
+        // Duyệt đơn: Chờ duyệt -> Đang giao
+        [HttpPut("approve/{id}")]
+        public IActionResult Approve(int id)
+        {
+            var order = _context.Orders.Find(id);
+
+            if (order == null)
+            {
+                return NotFound(new { message = "Không tìm thấy đơn hàng" });
+            }
+
+            order.Status = 1; // Đang giao
+            order.Notes = "Đơn hàng đã được duyệt và đang giao";
+
+            _context.SaveChanges();
+
+            return Ok(new
+            {
+                message = "Duyệt đơn hàng thành công",
+                order.Id,
+                order.Status,
+                order.Notes
+            });
+        }
+
+        // PUT: /api/Orders/complete/1
+        // Hoàn thành đơn: Đang giao -> Hoàn thành
+        [HttpPut("complete/{id}")]
+        public IActionResult Complete(int id)
+        {
+            var order = _context.Orders.Find(id);
+
+            if (order == null)
+            {
+                return NotFound(new { message = "Không tìm thấy đơn hàng" });
+            }
+
+            order.Status = 2; // Hoàn thành
+            order.Notes = "Đơn hàng đã hoàn thành";
+
+            _context.SaveChanges();
+
+            return Ok(new
+            {
+                message = "Cập nhật hoàn thành đơn hàng thành công",
+                order.Id,
                 order.Status,
                 order.Notes
             });
@@ -289,7 +349,7 @@ namespace CMS.Backend.Controllers
         public string? PaymentMethod { get; set; }
         public string? Note { get; set; }
 
-        public List<OrderCheckoutItemRequest> Items { get; set; }
+        public List<OrderCheckoutItemRequest> Items { get; set; } = new List<OrderCheckoutItemRequest>();
     }
 
     public class OrderCheckoutItemRequest

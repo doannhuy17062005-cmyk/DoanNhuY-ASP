@@ -8,11 +8,17 @@
 <div class="container mt-4">
     <div class="card shadow">
         <div class="card-header bg-warning text-dark">
-            <h4 class="mb-0"><i class="bi bi-pencil-square"></i> SỬA BÀI VIẾT</h4>
+            <h4 class="mb-0">
+                <i class="bi bi-pencil-square"></i> SỬA BÀI VIẾT
+            </h4>
         </div>
+
         <div class="card-body">
-            <form asp-action="Edit" method="post">
+            <form asp-action="Edit" method="post" enctype="multipart/form-data">
+                @Html.AntiForgeryToken()
+
                 <input type="hidden" asp-for="Id" />
+                <input type="hidden" asp-for="ImageUrl" />
 
                 <div class="row">
                     <div class="col-md-8">
@@ -36,8 +42,27 @@
                         </div>
 
                         <div class="mb-3">
-                            <label class="form-label fw-bold">Link ảnh đại diện:</label>
-                            <input asp-for="ImageUrl" class="form-control" />
+                            <label class="form-label fw-bold">Ảnh đại diện hiện tại:</label>
+                            <br />
+
+                            @if (!string.IsNullOrEmpty(Model.ImageUrl))
+                            {
+                                <img src="@Model.ImageUrl"
+                                     alt="@Model.Title"
+                                     style="width:220px;height:140px;object-fit:cover;border-radius:8px;border:1px solid #ddd;" />
+                            }
+                            else
+                            {
+                                <p class="text-muted">Chưa có ảnh</p>
+                            }
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Tải ảnh đại diện mới:</label>
+                            <input type="file" name="uploadImage" class="form-control" accept="image/*" />
+                            <small class="text-muted">
+                                Nếu không chọn ảnh mới thì hệ thống sẽ giữ ảnh cũ.
+                            </small>
                         </div>
 
                         <div class="mb-3">
@@ -46,10 +71,12 @@
                         </div>
 
                         <hr />
+
                         <div class="d-grid gap-2">
                             <button type="submit" class="btn btn-warning">
                                 Cập nhật bài viết
                             </button>
+
                             <a asp-action="Index" class="btn btn-secondary">
                                 Quay lại danh sách
                             </a>

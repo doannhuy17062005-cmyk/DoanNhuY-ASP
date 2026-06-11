@@ -1,0 +1,136 @@
+﻿@model IEnumerable<CMS.Data.Entities.Order>
+
+@{
+    Layout = "_LayoutAdmin";
+    ViewData["Title"] = "Quản lý đơn hàng";
+}
+
+<div class="container mt-4">
+    <h2 class="text-success fw-bold text-uppercase mb-4 text-center">
+        Quản lý đơn hàng
+    </h2>
+
+    <div class="card shadow-sm border-0 rounded-3">
+        <div class="card-body p-0">
+            <table class="table table-hover table-striped align-middle mb-0">
+                <thead class="table-dark">
+                    <tr>
+                        <th style="width: 5%;">ID</th>
+                        <th style="width: 13%;">Ngày đặt</th>
+                        <th style="width: 15%;">Khách hàng</th>
+                        <th style="width: 12%;">Trạng thái</th>
+                        <th style="width: 25%;">Ghi chú</th>
+                        <th style="width: 12%;">Tổng tiền</th>
+                        <th class="text-center" style="width: 18%;">Thao tác</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @if (Model != null && Model.Any())
+                    {
+                        foreach (var item in Model)
+                        {
+                            decimal total = 0;
+
+                            if (item.OrderDetails != null && item.OrderDetails.Any())
+                            {
+                                total = item.OrderDetails.Sum(x => x.Quantity * x.UnitPrice);
+                            }
+
+                            <tr>
+                                <td>@item.Id</td>
+
+                                <td>@item.OrderDate.ToString("dd/MM/yyyy HH:mm")</td>
+
+                                <td>
+                                    @(item.Customer != null ? item.Customer.FullName : "Không có")
+                                </td>
+
+                                <td>
+                                    @if (item.Status == 0)
+                                    {
+                                        <span class="badge bg-warning text-dark">Chờ duyệt</span>
+                                    }
+                                    else if (item.Status == 1)
+                                    {
+                                        <span class="badge bg-primary">Đang giao</span>
+                                    }
+                                    else if (item.Status == 2)
+                                    {
+                                        <span class="badge bg-success">Hoàn thành</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">Khác</span>
+                                    }
+                                </td>
+
+                                <td class="text-truncate" style="max-width: 260px;">
+                                    @item.Notes
+                                </td>
+
+                                <td>
+                                    @String.Format("{0:N0} đ", total)
+                                </td>
+
+                                <td class="text-center">
+                                    <div class="d-flex justify-content-center gap-1 flex-wrap">
+
+                                        <a asp-controller="OrdersPage"
+                                           asp-action="Details"
+                                           asp-route-id="@item.Id"
+                                           class="btn btn-outline-info btn-sm">
+                                            Xem
+                                        </a>
+
+                                        @if (User.IsInRole("Admin") || User.IsInRole("Editor"))
+                                        {
+                                            @if (item.Status == 0)
+                                            {
+                                                <a asp-controller="OrdersPage"
+                                                   asp-action="Approve"
+                                                   asp-route-id="@item.Id"
+                                                   class="btn btn-outline-primary btn-sm"
+                                                   onclick="return confirm('Bạn có chắc muốn duyệt đơn hàng này?')">
+                                                    Duyệt
+                                                </a>
+                                            }
+
+                                            @if (item.Status == 1)
+                                            {
+                                                <a asp-controller="OrdersPage"
+                                                   asp-action="Complete"
+                                                   asp-route-id="@item.Id"
+                                                   class="btn btn-outline-success btn-sm"
+                                                   onclick="return confirm('Xác nhận đơn hàng đã hoàn thành?')">
+                                                    Hoàn thành
+                                                </a>
+                                            }
+
+                                            <a asp-controller="OrdersPage"
+                                               asp-action="Delete"
+                                               asp-route-id="@item.Id"
+                                               class="btn btn-outline-danger btn-sm"
+                                               onclick="return confirm('Bạn có chắc muốn xóa đơn hàng này?')">
+                                                Xóa
+                                            </a>
+                                        }
+
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="7" class="text-center text-muted py-3">
+                                Chưa có đơn hàng nào.
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

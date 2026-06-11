@@ -1,0 +1,24 @@
+﻿@model CMS.Data.Entities.CategoryProduct
+
+@{
+    Layout = "_LayoutAdmin";
+    ViewData["Title"] = "Chi tiết danh mục sản phẩm";
+}
+
+<div class="container mt-4">
+    <h2 class="text-success fw-bold text-uppercase mb-4">
+        Chi tiết danh mục sản phẩm
+    </h2>
+
+    <div class="card shadow-sm border-0">
+        <div class="card-body">
+            <p><b>ID:</b> @Model.Id</p>
+            <p><b>Tên danh mục:</b> @Model.Name</p>
+            <p><b>Mô tả:</b> @Model.Description</p>
+
+            <a asp-controller="CategoriesProduct" asp-action="Index" class="btn btn-secondary">
+                Quay lại
+            </a>
+        </div>
+    </div>
+</div>
