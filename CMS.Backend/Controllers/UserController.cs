@@ -1,16 +1,15 @@
 ﻿/* Sinh viên: Đoàn Như Ý
-* MSSV: 2123110511
-* Lớp: CCQ2311M
-* Ngày sửa: 30/05/2026
-* Mô tả: Controller quản lý thành viên (CRUD: Index, Create, Edit, Delete)
-*/
+ * MSSV: 2123110511
+ * Lớp: CCQ2311M
+ * Ngày sửa: 30/05/2026
+ * Mô tả: Controller quản lý thành viên
+ */
 
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using CMS.Data;
 using CMS.Data.Entities;
 using Microsoft.AspNetCore.Authorization;
-using System.Linq;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace CMS.Backend.Controllers
 {
@@ -24,79 +23,184 @@ namespace CMS.Backend.Controllers
             _context = context;
         }
 
-        // 1. Hiển thị danh sách thành viên
+        // Hiển thị danh sách thành viên
+        [HttpGet]
         public IActionResult Index()
         {
-            var users = _context.Users.ToList();
+            var users = _context.Users
+                .OrderByDescending(user => user.Id)
+                .ToList();
+
             return View(users);
         }
 
-        // 2. Form tạo mới (GET)
+        // Hiển thị form thêm thành viên
         [HttpGet]
         public IActionResult Create()
         {
             return View();
         }
 
-        // 3. Xử lý lưu thành viên mới (POST)
+        // Xử lý thêm thành viên
         [HttpPost]
         [ValidateAntiForgeryToken]
         public IActionResult Create(User model)
         {
-            var checkExist = _context.Users.Any(u => u.Username == model.Username);
-            if (checkExist)
+            model.Username = model.Username?.Trim() ?? string.Empty;
+            model.FullName = model.FullName?.Trim() ?? string.Empty;
+
+            if (string.IsNullOrWhiteSpace(model.Username))
             {
-                ModelState.AddModelError("Username", "Tên đăng nhập này đã có người dùng!");
+                ModelState.AddModelError(
+                    nameof(model.Username),
+                    "Vui lòng nhập tên đăng nhập."
+                );
+            }
+
+            if (string.IsNullOrWhiteSpace(model.PasswordHash))
+            {
+                ModelState.AddModelError(
+                    nameof(model.PasswordHash),
+                    "Vui lòng nhập mật khẩu."
+                );
+            }
+
+            bool usernameExists = _context.Users.Any(user =>
+                user.Username == model.Username
+            );
+
+            if (usernameExists)
+            {
+                ModelState.AddModelError(
+                    nameof(model.Username),
+                    "Tên đăng nhập này đã tồn tại."
+                );
+            }
+
+            if (!ModelState.IsValid)
+            {
                 return View(model);
             }
 
+            // Mã hóa mật khẩu bằng BCrypt
+            model.PasswordHash =
+                global::BCrypt.Net.BCrypt.HashPassword(
+                    model.PasswordHash
+                );
+
             _context.Users.Add(model);
             _context.SaveChanges();
-            return RedirectToAction("Index");
+
+            TempData["SuccessMessage"] =
+                "Thêm thành viên thành công.";
+
+            return RedirectToAction(nameof(Index));
         }
 
-        // 4. Form chỉnh sửa (GET)
+        // Hiển thị form sửa thành viên
         [HttpGet]
         public IActionResult Edit(int id)
         {
             var user = _context.Users.Find(id);
-            if (user == null) return NotFound();
+
+            if (user == null)
+            {
+                return NotFound();
+            }
+
             return View(user);
         }
 
-        // 5. Xử lý cập nhật (POST)
+        // Xử lý sửa thành viên
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Edit(User model, string NewPassword)
+        public IActionResult Edit(
+            User model,
+            string? NewPassword
+        )
         {
-            var existingUser = _context.Users.AsNoTracking().FirstOrDefault(u => u.Id == model.Id);
-            if (existingUser == null) return NotFound();
+            ModelState.Remove(nameof(model.PasswordHash));
 
-            // Nếu nhập mật khẩu mới thì cập nhật, không thì giữ mật khẩu cũ
-            if (!string.IsNullOrEmpty(NewPassword))
+            var existingUser = _context.Users
+                .FirstOrDefault(user => user.Id == model.Id);
+
+            if (existingUser == null)
             {
-                model.PasswordHash = NewPassword;
-            }
-            else
-            {
-                model.PasswordHash = existingUser.PasswordHash;
+                return NotFound();
             }
 
-            _context.Users.Update(model);
+            string username =
+                model.Username?.Trim() ?? string.Empty;
+
+            if (string.IsNullOrWhiteSpace(username))
+            {
+                ModelState.AddModelError(
+                    nameof(model.Username),
+                    "Vui lòng nhập tên đăng nhập."
+                );
+            }
+
+           
+            bool usernameExists = _context.Users.Any(user =>
+                user.Id != model.Id &&
+                user.Username == username
+            );
+
+            if (usernameExists)
+            {
+                ModelState.AddModelError(
+                    nameof(model.Username),
+                    "Tên đăng nhập đã được sử dụng."
+                );
+            }
+
+
+            if (!ModelState.IsValid)
+            {
+                return View(model);
+            }
+
+            existingUser.Username = username;
+            existingUser.FullName =
+                model.FullName?.Trim() ?? string.Empty;
+
+            existingUser.Role = model.Role;
+
+            // Chỉ đổi mật khẩu khi Admin nhập mật khẩu mới
+            if (!string.IsNullOrWhiteSpace(NewPassword))
+            {
+                existingUser.PasswordHash =
+                    global::BCrypt.Net.BCrypt.HashPassword(
+                        NewPassword
+                    );
+            }
+
             _context.SaveChanges();
-            return RedirectToAction("Index");
+
+            TempData["SuccessMessage"] =
+                "Cập nhật thành viên thành công.";
+
+            return RedirectToAction(nameof(Index));
         }
 
-        // 6. Xóa thành viên
+        // Xóa thành viên
+        [HttpGet]
         public IActionResult Delete(int id)
         {
             var user = _context.Users.Find(id);
-            if (user != null)
+
+            if (user == null)
             {
-                _context.Users.Remove(user);
-                _context.SaveChanges();
+                return NotFound();
             }
-            return RedirectToAction("Index");
+
+            _context.Users.Remove(user);
+            _context.SaveChanges();
+
+            TempData["SuccessMessage"] =
+                "Xóa thành viên thành công.";
+
+            return RedirectToAction(nameof(Index));
         }
     }
 }

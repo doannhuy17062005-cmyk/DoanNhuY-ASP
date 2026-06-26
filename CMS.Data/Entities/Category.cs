@@ -16,10 +16,10 @@ namespace CMS.Data.Entities
     public class Category
     {
         public int Id { get; set; }
-        public string Name { get; set; } // Tên danh mục
-        public string Description { get; set; }
+        public string Name { get; set; } = string.Empty;
 
-        // Quan hệ: Một danh mục có nhiều bài viết
-        public virtual ICollection<Post> Posts { get; set; }
+        public string? Description { get; set; }
+
+        public ICollection<Post> Posts { get; set; } = [];
     }
 }

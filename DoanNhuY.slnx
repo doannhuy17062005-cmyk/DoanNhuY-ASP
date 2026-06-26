@@ -22,4 +22,5 @@
       <Property Name="VWDPort" Value="&quot;57095&quot;" />
     </Properties>
   </Project>
+  <Project Path="CMS.gRPCService/CMS.gRPCService.csproj" Id="4ae45c9e-5562-42ff-ab51-0267e7bf4662" />
 </Solution>

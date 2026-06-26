@@ -18,7 +18,7 @@ namespace CMS.Data.Entities
         // Tên danh mục sản phẩm, bắt buộc nhập
         [Required(ErrorMessage = "Tên danh mục không được để trống")]
         [StringLength(100)]
-        public string Name { get; set; }
+        public string Name { get; set; } = string.Empty;
 
         // Mô tả danh mục sản phẩm
         public string? Description { get; set; }

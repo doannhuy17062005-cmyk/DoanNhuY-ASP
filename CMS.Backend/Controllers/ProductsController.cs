@@ -32,6 +32,9 @@ namespace CMS.Backend.Controllers
                     p.StockQuantity,
                     p.ImageUrl,
                     p.CategoryProductId,
+                    p.IsHot,
+                    p.IsSale,
+                    p.SalePrice,
                     CategoryProductName = p.CategoryProduct != null ? p.CategoryProduct.Name : ""
                 })
                 .ToList();

@@ -1,16 +1,19 @@
-﻿using CMS.Data;
+﻿
+using CMS.Data;
 using CMS.Data.Entities;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 
 namespace CMS.Backend.Controllers
 {
-    [Authorize]
+    [Authorize(Roles = "Admin,Editor")]
     public class ProductController : Controller
     {
         private readonly ApplicationDbContext _context;
@@ -20,21 +23,27 @@ namespace CMS.Backend.Controllers
             _context = context;
         }
 
-        public IActionResult Index()
+        // =========================
+        // DANH SÁCH SẢN PHẨM
+        // =========================
+        public async Task<IActionResult> Index()
         {
-            var products = _context.Products
+            var products = await _context.Products
                 .Include(p => p.CategoryProduct)
                 .OrderByDescending(p => p.Id)
-                .ToList();
+                .ToListAsync();
 
             return View(products);
         }
 
-        public IActionResult Details(int id)
+        // =========================
+        // CHI TIẾT SẢN PHẨM
+        // =========================
+        public async Task<IActionResult> Details(int id)
         {
-            var product = _context.Products
+            var product = await _context.Products
                 .Include(p => p.CategoryProduct)
-                .FirstOrDefault(p => p.Id == id);
+                .FirstOrDefaultAsync(p => p.Id == id);
 
             if (product == null)
             {
@@ -44,120 +53,301 @@ namespace CMS.Backend.Controllers
             return View(product);
         }
 
-        [Authorize(Roles = "Admin")]
+        // =========================
+        // THÊM SẢN PHẨM - GET
+        // =========================
         [HttpGet]
         public IActionResult Create()
         {
-            ViewBag.CategoryProductList = new SelectList(_context.CategoriesProducts, "Id", "Name");
-            return View();
+            LoadCategoryList();
+
+            return View(new Product());
         }
 
-        [Authorize(Roles = "Admin")]
+        // =========================
+        // THÊM SẢN PHẨM - POST
+        // =========================
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Create(Product model, IFormFile uploadImage)
+        public async Task<IActionResult> Create(
+            Product product,
+            IFormFile? uploadImage
+        )
         {
-            if (uploadImage != null && uploadImage.Length > 0)
+            ValidateSaleInformation(product);
+
+            if (!ModelState.IsValid)
             {
-                string folder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads");
-
-                if (!Directory.Exists(folder))
-                {
-                    Directory.CreateDirectory(folder);
-                }
-
-                string fileName = Guid.NewGuid().ToString() + Path.GetExtension(uploadImage.FileName);
-                string filePath = Path.Combine(folder, fileName);
-
-                using (var stream = new FileStream(filePath, FileMode.Create))
-                {
-                    uploadImage.CopyTo(stream);
-                }
-
-                model.ImageUrl = "/uploads/" + fileName;
+                LoadCategoryList(product.CategoryProductId);
+                return View(product);
             }
 
-            _context.Products.Add(model);
-            _context.SaveChanges();
+            if (uploadImage != null && uploadImage.Length > 0)
+            {
+                product.ImageUrl = await SaveImageAsync(uploadImage);
+            }
 
-            return RedirectToAction("Index");
+            product.Id = 0;
+
+            _context.Products.Add(product);
+            await _context.SaveChangesAsync();
+
+            TempData["SuccessMessage"] =
+                "Thêm sản phẩm thành công.";
+
+            return RedirectToAction(nameof(Index));
         }
 
-        [Authorize(Roles = "Admin")]
+        // =========================
+        // SỬA SẢN PHẨM - GET
+        // =========================
         [HttpGet]
-        public IActionResult Edit(int id)
+        public async Task<IActionResult> Edit(int id)
         {
-            var product = _context.Products.Find(id);
+            var product = await _context.Products
+                .FirstOrDefaultAsync(p => p.Id == id);
 
             if (product == null)
             {
                 return NotFound();
             }
 
-            ViewBag.CategoryProductList = new SelectList(
-                _context.CategoriesProducts,
-                "Id",
-                "Name",
-                product.CategoryProductId
-            );
+            LoadCategoryList(product.CategoryProductId);
 
             return View(product);
         }
 
-        [Authorize(Roles = "Admin")]
+        // =========================
+        // SỬA SẢN PHẨM - POST
+        // =========================
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Edit(Product model, IFormFile uploadImage)
+        public async Task<IActionResult> Edit(
+            int id,
+            Product model,
+            IFormFile? uploadImage
+        )
         {
-            var oldProduct = _context.Products.AsNoTracking().FirstOrDefault(p => p.Id == model.Id);
+            if (id != model.Id)
+            {
+                return NotFound();
+            }
+
+            var oldProduct = await _context.Products
+                .AsNoTracking()
+                .FirstOrDefaultAsync(p => p.Id == id);
 
             if (oldProduct == null)
             {
                 return NotFound();
             }
 
+            ValidateSaleInformation(model);
+
+            if (!ModelState.IsValid)
+            {
+                model.ImageUrl = oldProduct.ImageUrl;
+
+                LoadCategoryList(model.CategoryProductId);
+
+                return View(model);
+            }
+
             if (uploadImage != null && uploadImage.Length > 0)
             {
-                string folder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads");
+                model.ImageUrl = await SaveImageAsync(uploadImage);
 
-                if (!Directory.Exists(folder))
-                {
-                    Directory.CreateDirectory(folder);
-                }
-
-                string fileName = Guid.NewGuid().ToString() + Path.GetExtension(uploadImage.FileName);
-                string filePath = Path.Combine(folder, fileName);
-
-                using (var stream = new FileStream(filePath, FileMode.Create))
-                {
-                    uploadImage.CopyTo(stream);
-                }
-
-                model.ImageUrl = "/uploads/" + fileName;
+                DeleteOldImage(oldProduct.ImageUrl);
             }
             else
             {
                 model.ImageUrl = oldProduct.ImageUrl;
             }
 
-            _context.Products.Update(model);
-            _context.SaveChanges();
-
-            return RedirectToAction("Index");
-        }
-
-        [Authorize(Roles = "Admin")]
-        public IActionResult Delete(int id)
-        {
-            var product = _context.Products.Find(id);
-
-            if (product != null)
+            try
             {
-                _context.Products.Remove(product);
-                _context.SaveChanges();
+                _context.Products.Update(model);
+                await _context.SaveChangesAsync();
+
+                TempData["SuccessMessage"] =
+                    "Cập nhật sản phẩm thành công.";
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                var productExists = await _context.Products
+                    .AnyAsync(p => p.Id == model.Id);
+
+                if (!productExists)
+                {
+                    return NotFound();
+                }
+
+                throw;
             }
 
-            return RedirectToAction("Index");
+            return RedirectToAction(nameof(Index));
+        }
+
+        // =========================
+        // XÓA SẢN PHẨM
+        // =========================
+        [HttpGet]
+        public async Task<IActionResult> Delete(int id)
+        {
+            var product = await _context.Products
+                .FirstOrDefaultAsync(p => p.Id == id);
+
+            if (product == null)
+            {
+                TempData["ErrorMessage"] =
+                    "Không tìm thấy sản phẩm cần xóa.";
+
+                return RedirectToAction(nameof(Index));
+            }
+
+            DeleteOldImage(product.ImageUrl);
+
+            _context.Products.Remove(product);
+            await _context.SaveChangesAsync();
+
+            TempData["SuccessMessage"] =
+                "Xóa sản phẩm thành công.";
+
+            return RedirectToAction(nameof(Index));
+        }
+
+        // =========================
+        // KIỂM TRA GIÁ SALE
+        // =========================
+        private void ValidateSaleInformation(Product product)
+        {
+            if (!product.IsSale)
+            {
+                product.SalePrice = null;
+                return;
+            }
+
+            if (!product.SalePrice.HasValue ||
+                product.SalePrice.Value <= 0)
+            {
+                ModelState.AddModelError(
+                    nameof(product.SalePrice),
+                    "Sản phẩm sale phải có giá sale."
+                );
+
+                return;
+            }
+
+            if (product.SalePrice.Value >= product.Price)
+            {
+                ModelState.AddModelError(
+                    nameof(product.SalePrice),
+                    "Giá sale phải nhỏ hơn giá gốc."
+                );
+            }
+        }
+
+        // =========================
+        // NẠP DROPDOWN DANH MỤC
+        // =========================
+        private void LoadCategoryList(
+            int? selectedCategoryId = null
+        )
+        {
+            ViewBag.CategoryProductList = new SelectList(
+                _context.CategoriesProducts
+                    .OrderBy(c => c.Name)
+                    .ToList(),
+                "Id",
+                "Name",
+                selectedCategoryId
+            );
+        }
+
+        // =========================
+        // LƯU FILE ẢNH
+        // =========================
+        private async Task<string> SaveImageAsync(
+            IFormFile uploadImage
+        )
+        {
+            var extension = Path
+                .GetExtension(uploadImage.FileName)
+                .ToLowerInvariant();
+
+            var allowedExtensions = new[]
+            {
+                ".jpg",
+                ".jpeg",
+                ".png",
+                ".webp"
+            };
+
+            if (!allowedExtensions.Contains(extension))
+            {
+                throw new InvalidOperationException(
+                    "Chỉ chấp nhận ảnh JPG, JPEG, PNG hoặc WEBP."
+                );
+            }
+
+            var uploadFolder = Path.Combine(
+                Directory.GetCurrentDirectory(),
+                "wwwroot",
+                "uploads"
+            );
+
+            if (!Directory.Exists(uploadFolder))
+            {
+                Directory.CreateDirectory(uploadFolder);
+            }
+
+            var fileName =
+                $"{Guid.NewGuid():N}{extension}";
+
+            var filePath = Path.Combine(
+                uploadFolder,
+                fileName
+            );
+
+            await using var stream = new FileStream(
+                filePath,
+                FileMode.Create
+            );
+
+            await uploadImage.CopyToAsync(stream);
+
+            return $"/uploads/{fileName}";
+        }
+
+        // =========================
+        // XÓA ẢNH CŨ
+        // =========================
+        private void DeleteOldImage(string? imageUrl)
+        {
+            if (string.IsNullOrWhiteSpace(imageUrl))
+            {
+                return;
+            }
+
+            if (!imageUrl.StartsWith("/uploads/"))
+            {
+                return;
+            }
+
+            var relativePath = imageUrl
+                .TrimStart('/')
+                .Replace('/', Path.DirectorySeparatorChar);
+
+            var fullPath = Path.Combine(
+                Directory.GetCurrentDirectory(),
+                "wwwroot",
+                relativePath
+            );
+
+            if (System.IO.File.Exists(fullPath))
+            {
+                System.IO.File.Delete(fullPath);
+            }
         }
     }
 }

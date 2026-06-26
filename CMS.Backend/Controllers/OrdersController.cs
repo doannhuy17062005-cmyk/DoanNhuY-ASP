@@ -1,4 +1,5 @@
-﻿using CMS.Data;
+﻿using CMS.Backend.Services;
+using CMS.Data;
 using CMS.Data.Entities;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -12,12 +13,15 @@ namespace CMS.Backend.Controllers
     public class OrdersController : ControllerBase
     {
         private readonly ApplicationDbContext _context;
-
-        public OrdersController(ApplicationDbContext context)
+        private readonly IEmailService _emailService;
+        public OrdersController(
+            ApplicationDbContext context,
+            IEmailService emailService
+        )
         {
             _context = context;
+            _emailService = emailService;
         }
-
         // GET: /api/Orders
         [HttpGet]
         public IActionResult GetAll()
@@ -95,101 +99,120 @@ namespace CMS.Backend.Controllers
                 return BadRequest(new { message = "Giỏ hàng đang trống" });
             }
 
-            Customer? customer = null;
+            // Sử dụng Transaction để bọc toàn bộ quá trình xử lý, đảm bảo an toàn tuyệt đối cho kho hàng
+            using var transaction = _context.Database.BeginTransaction();
 
-            if (request.CustomerId.HasValue && request.CustomerId.Value > 0)
+            try
             {
-                customer = _context.Customers.Find(request.CustomerId.Value);
-            }
+                Customer? customer = null;
 
-            if (customer == null)
-            {
-                if (string.IsNullOrWhiteSpace(request.FullName))
+                if (request.CustomerId.HasValue && request.CustomerId.Value > 0)
                 {
-                    return BadRequest(new { message = "Vui lòng nhập họ tên khách hàng" });
+                    customer = _context.Customers.Find(request.CustomerId.Value);
                 }
-
-                if (string.IsNullOrWhiteSpace(request.Email))
-                {
-                    return BadRequest(new { message = "Vui lòng nhập email khách hàng" });
-                }
-
-                customer = _context.Customers.FirstOrDefault(c => c.Email == request.Email);
 
                 if (customer == null)
                 {
-                    customer = new Customer
+                    if (string.IsNullOrWhiteSpace(request.FullName))
                     {
-                        FullName = request.FullName,
-                        Email = request.Email,
-                        Phone = request.Phone,
-                        Address = request.Address,
-                        Password = string.IsNullOrWhiteSpace(request.Password) ? "123456" : request.Password
-                    };
+                        return BadRequest(new { message = "Vui lòng nhập họ tên khách hàng" });
+                    }
 
-                    _context.Customers.Add(customer);
-                    _context.SaveChanges();
-                }
-            }
+                    if (string.IsNullOrWhiteSpace(request.Email))
+                    {
+                        return BadRequest(new { message = "Vui lòng nhập email khách hàng" });
+                    }
 
-            var order = new Order
-            {
-                CustomerId = customer.Id,
-                OrderDate = DateTime.Now,
-                Status = 0, // 0 = Chờ duyệt
-                Notes = $"Phương thức thanh toán: {request.PaymentMethod}. Ghi chú: {request.Note}"
-            };
+                    customer = _context.Customers.FirstOrDefault(c => c.Email == request.Email);
 
-            _context.Orders.Add(order);
-            _context.SaveChanges();
+                    if (customer == null)
+                    {
+                        customer = new Customer
+                        {
+                            FullName = request.FullName,
+                            Email = request.Email,
+                            Phone = request.Phone,
+                            Address = request.Address,
+                            Password = string.IsNullOrWhiteSpace(request.Password) ? "123456" : request.Password
+                        };
 
-            decimal totalAmount = 0;
-
-            foreach (var item in request.Items)
-            {
-                if (item.Quantity <= 0)
-                {
-                    return BadRequest(new { message = "Số lượng sản phẩm phải lớn hơn 0" });
+                        _context.Customers.Add(customer);
+                        _context.SaveChanges(); // Lưu customer để lấy ra CustomerId mới
+                    }
                 }
 
-                var product = _context.Products.FirstOrDefault(p => p.Id == item.ProductId);
-
-                if (product == null)
+                // Tạo đối tượng Order nhưng CHƯA SaveChanges vội
+                var order = new Order
                 {
-                    return BadRequest(new { message = $"Không tìm thấy sản phẩm ID = {item.ProductId}" });
-                }
-
-                if (product.StockQuantity < item.Quantity)
-                {
-                    return BadRequest(new { message = $"Sản phẩm {product.Name} không đủ tồn kho" });
-                }
-
-                var orderDetail = new OrderDetail
-                {
-                    OrderId = order.Id,
-                    ProductId = product.Id,
-                    Quantity = item.Quantity,
-                    UnitPrice = product.Price
+                    CustomerId = customer.Id,
+                    OrderDate = DateTime.Now,
+                    Status = 0, // 0 = Chờ duyệt
+                    Notes = $"Phương thức thanh toán: {request.PaymentMethod}. Ghi chú: {request.Note}"
                 };
 
-                product.StockQuantity -= item.Quantity;
-                totalAmount += product.Price * item.Quantity;
+                _context.Orders.Add(order);
+                _context.SaveChanges(); // Lưu để sinh ra order.Id hợp lệ cho các OrderDetail phía dưới
 
-                _context.OrderDetails.Add(orderDetail);
+                decimal totalAmount = 0;
+
+                // Duyệt qua giỏ hàng để kiểm tra kho và thực hiện trừ số lượng
+                foreach (var item in request.Items)
+                {
+                    if (item.Quantity <= 0)
+                    {
+                        return BadRequest(new { message = "Số lượng sản phẩm phải lớn hơn 0" });
+                    }
+
+                    var product = _context.Products.FirstOrDefault(p => p.Id == item.ProductId);
+
+                    if (product == null)
+                    {
+                        return BadRequest(new { message = $"Không tìm thấy sản phẩm ID = {item.ProductId}" });
+                    }
+
+                    if (product.StockQuantity < item.Quantity)
+                    {
+                        return BadRequest(new { message = $"Sản phẩm {product.Name} không đủ tồn kho" });
+                    }
+
+                    // Tạo chi tiết đơn hàng
+                    var orderDetail = new OrderDetail
+                    {
+                        OrderId = order.Id,
+                        ProductId = product.Id,
+                        Quantity = item.Quantity,
+                        UnitPrice = product.Price
+                    };
+
+                    // Thực hiện trừ kho trực tiếp trên thực thể sản phẩm
+                    product.StockQuantity -= item.Quantity;
+                    totalAmount += product.Price * item.Quantity;
+
+                    _context.OrderDetails.Add(orderDetail);
+                }
+
+                // Đẩy toàn bộ thay đổi (Tạo các OrderDetail + Trừ StockQuantity của các Product) xuống SQL Server cùng một lúc
+                _context.SaveChanges();
+
+                // Xác nhận Transaction thành công, cam kết thay đổi vào Database hoàn tất
+                transaction.Commit();
+
+                return Ok(new
+                {
+                    message = "Đặt hàng thành công",
+                    orderId = order.Id,
+                    customerId = customer.Id,
+                    customerName = customer.FullName,
+                    totalAmount = totalAmount
+                });
             }
-
-            _context.SaveChanges();
-
-            return Ok(new
+            catch (Exception ex)
             {
-                message = "Đặt hàng thành công",
-                orderId = order.Id,
-                customerId = customer.Id,
-                customerName = customer.FullName,
-                totalAmount = totalAmount
-            });
+                // Nếu có lỗi bất ngờ, hủy bỏ toàn bộ tiến trình (kho hàng được hoàn trả lại như cũ)
+                transaction.Rollback();
+                return StatusCode(500, new { message = "Lỗi hệ thống khi xử lý đơn hàng", error = ex.Message });
+            }
         }
-
         // GET: /api/Orders/customer/1
         [AllowAnonymous]
         [HttpGet("customer/{customerId}")]

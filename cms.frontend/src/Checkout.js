@@ -1,10 +1,13 @@
 ﻿import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import "./App.css";
+import Header from "./components/Header";
 
 const API_URL = "https://localhost:7192";
 
 function Checkout() {
+    const navigate = useNavigate();
     const [checkoutItems, setCheckoutItems] = useState([]);
     const [formData, setFormData] = useState({
         fullName: "",
@@ -15,6 +18,8 @@ function Checkout() {
         paymentMethod: "Thanh toán khi nhận hàng",
         note: "",
     });
+    const [isSubmitting, setIsSubmitting] =
+        useState(false);
 
     useEffect(() => {
         const buyNowCart = JSON.parse(localStorage.getItem("checkoutCart")) || [];
@@ -41,28 +46,153 @@ function Checkout() {
         });
     };
 
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
 
-        if (
-            !formData.fullName ||
-            !formData.email ||
-            !formData.phone ||
-            !formData.address
-        ) {
-            alert("Vui lòng nhập đầy đủ thông tin khách hàng");
+        const missingFields = [];
+
+        if (!formData.fullName.trim()) {
+            missingFields.push("Họ tên");
+        }
+
+        if (!formData.email.trim()) {
+            missingFields.push("Email");
+        }
+
+        if (!formData.phone.trim()) {
+            missingFields.push("Số điện thoại");
+        }
+
+        if (!formData.address.trim()) {
+            missingFields.push(
+                "Địa chỉ nhận hàng"
+            );
+        }
+
+        if (missingFields.length > 0) {
+            alert(
+                "Vui lòng nhập các thông tin sau:\n- " +
+                missingFields.join("\n- ")
+            );
             return;
         }
 
-        alert("Đặt hàng thành công! Shop sẽ liên hệ xác nhận đơn hàng.");
+        const emailRegex =
+            /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-        localStorage.removeItem("checkoutCart");
-        localStorage.removeItem("cart");
-        setCheckoutItems([]);
+        if (
+            !emailRegex.test(
+                formData.email.trim()
+            )
+        ) {
+            alert(
+                "Email không đúng định dạng. Ví dụ: example@gmail.com"
+            );
+            return;
+        }
+
+        const phoneRegex =
+            /^0[0-9]{9}$/;
+
+        if (
+            !phoneRegex.test(
+                formData.phone.trim()
+            )
+        ) {
+            alert(
+                "Số điện thoại không hợp lệ. Vui lòng nhập đúng 10 số và bắt đầu bằng số 0."
+            );
+            return;
+        }
+
+        if (formData.address.trim().length < 5) {
+            alert(
+                "Địa chỉ nhận hàng quá ngắn. Vui lòng nhập địa chỉ cụ thể hơn."
+            );
+            return;
+        }
+
+        if (checkoutItems.length === 0) {
+            alert(
+                "Đơn hàng không có sản phẩm."
+            );
+            return;
+        }
+
+        try {
+            setIsSubmitting(true);
+
+            const response = await fetch(
+                `${API_URL}/api/Orders`,
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type":
+                            "application/json",
+                    },
+                    body: JSON.stringify({
+                        fullName:
+                            formData.fullName.trim(),
+                        email:
+                            formData.email.trim(),
+                        phone:
+                            formData.phone.trim(),
+                        address:
+                            formData.address.trim(),
+                        paymentMethod:
+                            formData.paymentMethod,
+                        note:
+                            formData.note.trim(),
+                        items: checkoutItems.map(
+                            (item) => ({
+                                productId: item.id,
+                                quantity:
+                                    item.quantity,
+                                unitPrice:
+                                    item.price,
+                            })
+                        ),
+                    }),
+                }
+            );
+
+            const result =
+                await response.json();
+
+            if (!response.ok) {
+                throw new Error(
+                    result.message ||
+                    "Không thể tạo đơn hàng."
+                );
+            }
+
+            alert("Đặt hàng thành công!");
+
+            localStorage.removeItem(
+                "checkoutCart"
+            );
+
+            localStorage.removeItem("cart");
+
+            navigate("/");
+        } catch (error) {
+            console.error(
+                "Lỗi đặt hàng:",
+                error
+            );
+
+            alert(
+                error.message ||
+                "Đặt hàng thất bại."
+            );
+        } finally {
+            setIsSubmitting(false);
+        }
     };
 
     return (
         <div className="checkout-page">
+            <Header />
             <div className="checkout-container">
                 <Link to="/cart" className="checkout-back-link">
                     ← Quay lại giỏ hàng
@@ -122,16 +252,6 @@ function Checkout() {
                             />
                         </div>
 
-                        <div className="form-row">
-                            <label>Mật khẩu</label>
-                            <input
-                                type="password"
-                                name="password"
-                                value={formData.password}
-                                onChange={handleChange}
-                                placeholder="Có thể bỏ trống nếu không đăng ký tài khoản"
-                            />
-                        </div>
 
                         <div className="form-row">
                             <label>Phương thức thanh toán</label>
@@ -141,8 +261,6 @@ function Checkout() {
                                 onChange={handleChange}
                             >
                                 <option>Thanh toán khi nhận hàng</option>
-                                <option>Chuyển khoản ngân hàng</option>
-                                <option>Ví điện tử</option>
                             </select>
                         </div>
 
@@ -157,8 +275,17 @@ function Checkout() {
                             ></textarea>
                         </div>
 
-                        <button type="submit" className="checkout-submit-btn">
-                            Xác nhận thanh toán
+                        <button
+                            type="submit"
+                            className="checkout-submit-btn"
+                            disabled={
+                                isSubmitting ||
+                                checkoutItems.length === 0
+                            }
+                        >
+                            {isSubmitting
+                                ? "Đang xử lý..."
+                                : "Xác nhận thanh toán"}
                         </button>
                     </form>
 

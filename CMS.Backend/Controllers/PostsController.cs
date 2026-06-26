@@ -53,24 +53,30 @@ namespace CMS.Backend.Controllers
             return Ok(posts);
         }
         [HttpGet("{id}")]
-        public IActionResult GetDetail(int id)
+        public IActionResult GetById(int id)
         {
-            // Dùng Include để nạp kèm thông tin bảng Category liên kết
             var post = _context.Posts
                 .Include(p => p.Category)
-                .Select(p => new {
-                    p.Id,
-                    p.Title,
-                    p.Content, // Đảm bảo lấy thêm nội dung bài viết để xem chi tiết
-                    p.ImageUrl,
-                    p.CreatedDate,
-                    CategoryName = p.Category != null ? p.Category.Name : "Không có danh mục"
+                .Where(p => p.Id == id)
+                .Select(p => new
+                {
+                    id = p.Id,
+                    title = p.Title,
+                    content = p.Content,
+                    imageUrl = p.ImageUrl,
+                    createdDate = p.CreatedDate,
+                    categoryName = p.Category != null
+                        ? p.Category.Name
+                        : "Chưa có danh mục"
                 })
-                .FirstOrDefault(p => p.Id == id);
+                .FirstOrDefault();
 
             if (post == null)
             {
-                return NotFound(new { message = "Không tìm thấy bài viết này trong hệ thống" });
+                return NotFound(new
+                {
+                    message = "Không tìm thấy bài viết."
+                });
             }
 
             return Ok(post);

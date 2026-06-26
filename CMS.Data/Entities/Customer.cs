@@ -10,24 +10,29 @@ namespace CMS.Data.Entities
         [Key]
         public int Id { get; set; }
 
-        // Họ tên khách hàng, bắt buộc nhập
+        // Họ tên khách hàng
         [Required(ErrorMessage = "Họ tên khách hàng không được để trống")]
-        public string FullName { get; set; }
+        [StringLength(200)]
+        public string FullName { get; set; } = string.Empty;
 
-        // Email khách hàng, bắt buộc nhập và đúng định dạng email
+        // Email khách hàng
         [Required(ErrorMessage = "Email không được để trống")]
         [EmailAddress(ErrorMessage = "Email không đúng định dạng")]
-        public string Email { get; set; }
+        [StringLength(255)]
+        public string Email { get; set; } = string.Empty;
 
         // Số điện thoại khách hàng
+        [StringLength(20)]
         public string? Phone { get; set; }
 
         // Địa chỉ khách hàng
+        [StringLength(500)]
         public string? Address { get; set; }
 
-        // Mật khẩu khách hàng, bắt buộc nhập
+        // Mật khẩu khách hàng (BCrypt)
         [Required(ErrorMessage = "Mật khẩu không được để trống")]
-        public string Password { get; set; }
+        [StringLength(255)]
+        public string Password { get; set; } = string.Empty;
 
         // Danh sách đơn hàng của khách hàng
         public virtual ICollection<Order>? Orders { get; set; }

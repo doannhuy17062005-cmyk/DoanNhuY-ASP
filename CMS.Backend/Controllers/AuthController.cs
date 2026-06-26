@@ -39,7 +39,9 @@ namespace CMS.Backend.Controllers
                 return BadRequest(new { message = "Mật khẩu không được để trống" });
             }
 
-            var checkEmail = _context.Customers.Any(c => c.Email == request.Email);
+            string email = request.Email.Trim().ToLower();
+
+            bool checkEmail = _context.Customers.Any(c => c.Email == email);
 
             if (checkEmail)
             {
@@ -48,11 +50,11 @@ namespace CMS.Backend.Controllers
 
             var customer = new Customer
             {
-                FullName = request.FullName,
-                Email = request.Email,
-                Password = request.Password,
-                Phone = request.Phone,
-                Address = request.Address
+                FullName = request.FullName.Trim(),
+                Email = email,
+                Password = BCrypt.Net.BCrypt.HashPassword(request.Password),
+                Phone = request.Phone?.Trim(),
+                Address = request.Address?.Trim()
             };
 
             _context.Customers.Add(customer);
@@ -88,12 +90,50 @@ namespace CMS.Backend.Controllers
                 return BadRequest(new { message = "Mật khẩu không được để trống" });
             }
 
+            string email = request.Email.Trim().ToLower();
+
             var customer = _context.Customers
-                .FirstOrDefault(c => c.Email == request.Email && c.Password == request.Password);
+                .FirstOrDefault(c => c.Email == email);
 
             if (customer == null)
             {
-                return Unauthorized(new { message = "Email hoặc mật khẩu không đúng" });
+                return Unauthorized(new
+                {
+                    message = "Email hoặc mật khẩu không đúng"
+                });
+            }
+
+            bool passwordCorrect;
+
+            // Tài khoản đã mã hóa BCrypt
+            if (customer.Password.StartsWith("$2"))
+            {
+                passwordCorrect = BCrypt.Net.BCrypt.Verify(
+                    request.Password,
+                    customer.Password
+                );
+            }
+            else
+            {
+                // Hỗ trợ tài khoản cũ lưu mật khẩu thường
+                passwordCorrect = customer.Password == request.Password;
+
+                // Nếu đăng nhập đúng thì tự chuyển sang BCrypt
+                if (passwordCorrect)
+                {
+                    customer.Password =
+                        BCrypt.Net.BCrypt.HashPassword(request.Password);
+
+                    _context.SaveChanges();
+                }
+            }
+
+            if (!passwordCorrect)
+            {
+                return Unauthorized(new
+                {
+                    message = "Email hoặc mật khẩu không đúng"
+                });
             }
 
             return Ok(new
@@ -110,16 +150,21 @@ namespace CMS.Backend.Controllers
 
     public class CustomerRegisterRequest
     {
-        public string FullName { get; set; }
-        public string Email { get; set; }
-        public string Password { get; set; }
+        public string FullName { get; set; } = string.Empty;
+
+        public string Email { get; set; } = string.Empty;
+
+        public string Password { get; set; } = string.Empty;
+
         public string? Phone { get; set; }
+
         public string? Address { get; set; }
     }
 
     public class CustomerLoginRequest
     {
-        public string Email { get; set; }
-        public string Password { get; set; }
+        public string Email { get; set; } = string.Empty;
+
+        public string Password { get; set; } = string.Empty;
     }
 }

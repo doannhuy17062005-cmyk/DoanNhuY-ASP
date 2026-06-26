@@ -16,6 +16,7 @@ namespace CMS.Backend.Controllers
             _context = context;
         }
 
+        // Hiển thị danh sách đơn hàng
         [HttpGet("Index")]
         public IActionResult Index()
         {
@@ -28,15 +29,15 @@ namespace CMS.Backend.Controllers
             return View("~/Views/Orders/Index.cshtml", orders);
         }
 
+        // Xem chi tiết đơn hàng
         [HttpGet("Details/{id}")]
         public IActionResult Details(int id)
         {
             var order = _context.Orders
-                .Include(o => o.Customer)
-                .Include(o => o.OrderDetails)
-                    .ThenInclude(od => od.Product)
-                .FirstOrDefault(o => o.Id == id);
-
+             .Include(o => o.Customer)
+             .Include(o => o.OrderDetails!)
+                 .ThenInclude(od => od.Product)
+             .FirstOrDefault(o => o.Id == id);
             if (order == null)
             {
                 return NotFound();

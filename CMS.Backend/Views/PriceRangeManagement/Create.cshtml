@@ -1,0 +1,100 @@
+﻿@model CMS.Data.Entities.PriceRange
+
+@{
+    ViewData["Title"] = "Thêm khoảng giá";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<div class="border rounded bg-white p-4 shadow-sm">
+    <h3 class="mb-4">Thêm khoảng giá</h3>
+
+    <form asp-action="Create" method="post">
+        @Html.AntiForgeryToken()
+
+        <div asp-validation-summary="ModelOnly"
+             class="text-danger mb-3">
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Name"
+                   class="form-label">
+                Tên khoảng giá
+            </label>
+
+            <input asp-for="Name"
+                   class="form-control"
+                   placeholder="Ví dụ: Từ 100.000đ đến 300.000đ" />
+
+            <span asp-validation-for="Name"
+                  class="text-danger">
+            </span>
+        </div>
+
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <label asp-for="MinPrice"
+                       class="form-label">
+                    Giá từ
+                </label>
+
+                <input asp-for="MinPrice"
+                       type="number"
+                       min="0"
+                       class="form-control" />
+
+                <span asp-validation-for="MinPrice"
+                      class="text-danger">
+                </span>
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <label asp-for="MaxPrice"
+                       class="form-label">
+                    Giá đến
+                </label>
+
+                <input asp-for="MaxPrice"
+                       type="number"
+                       min="0"
+                       class="form-control"
+                       placeholder="Để trống nếu không giới hạn" />
+
+                <span asp-validation-for="MaxPrice"
+                      class="text-danger">
+                </span>
+            </div>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="DisplayOrder"
+                   class="form-label">
+                Thứ tự hiển thị
+            </label>
+
+            <input asp-for="DisplayOrder"
+                   type="number"
+                   min="0"
+                   class="form-control" />
+        </div>
+
+        <div class="form-check mb-4">
+            <input asp-for="IsActive"
+                   class="form-check-input" />
+
+            <label asp-for="IsActive"
+                   class="form-check-label">
+                Hiển thị ngoài cửa hàng
+            </label>
+        </div>
+
+        <button type="submit"
+                class="btn btn-success">
+            Lưu khoảng giá
+        </button>
+
+        <a asp-action="Index"
+           class="btn btn-secondary">
+            Quay lại
+        </a>
+    </form>
+</div>

@@ -25,10 +25,16 @@
                     <textarea asp-for="Description" class="form-control" rows="4"></textarea>
                 </div>
 
-                <div class="mb-3">
-                    <label class="form-label">Giá</label>
-                    <input asp-for="Price" class="form-control" />
-                </div>
+                <input asp-for="Price"
+                       class="form-control"
+                       type="number"
+                       min="0"
+                       step="any"
+                       placeholder="Nhập giá gốc" />
+
+                <span asp-validation-for="Price"
+                      class="text-danger">
+                </span>
 
                 <div class="mb-3">
                     <label class="form-label">Tồn kho</label>
@@ -56,6 +62,42 @@
                 <a asp-action="Index" class="btn btn-secondary">
                     Quay lại
                 </a>
+                <div class="form-check mb-3">
+                    <input asp-for="IsHot"
+                           class="form-check-input"
+                           type="checkbox" />
+
+                    <label asp-for="IsHot" class="form-check-label">
+                        Hiển thị trong Sản phẩm hot
+                    </label>
+                </div>
+
+                <div class="form-check mb-3">
+                    <input asp-for="IsSale"
+                           class="form-check-input"
+                           type="checkbox"
+                           id="isSaleCheckbox" />
+
+                    <label asp-for="IsSale" class="form-check-label">
+                        Hiển thị trong Sale linh kiện
+                    </label>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="SalePrice" class="form-label">
+                        Giá sale
+                    </label>
+                    <input asp-for="SalePrice"
+                           class="form-control"
+                           id="salePriceInput"
+                           type="number"
+                           min="0"
+                           step="any"
+                           placeholder="Nhập giá sau khi giảm" />
+
+                    <span asp-validation-for="SalePrice"
+                          class="text-danger"></span>
+                </div>
             </form>
         </div>
     </div>

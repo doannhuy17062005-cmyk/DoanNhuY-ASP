@@ -1,0 +1,110 @@
+﻿@model IEnumerable<CMS.Data.Entities.PriceRange>
+
+@{
+    ViewData["Title"] = "Quản lý khoảng giá";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="text-success fw-bold mb-1">
+            QUẢN LÝ KHOẢNG GIÁ
+        </h2>
+
+        <p class="text-muted mb-0">
+            Admin và Editor có thể tự tạo khoảng giá dùng
+            cho bộ lọc ngoài cửa hàng.
+        </p>
+    </div>
+
+    <a asp-action="Create"
+       class="btn btn-success">
+        + Thêm khoảng giá
+    </a>
+</div>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success">
+        @TempData["SuccessMessage"]
+    </div>
+}
+
+<table class="table table-bordered table-striped align-middle">
+    <thead class="table-dark">
+        <tr>
+            <th>ID</th>
+            <th>Tên khoảng giá</th>
+            <th>Giá từ</th>
+            <th>Giá đến</th>
+            <th>Thứ tự</th>
+            <th>Trạng thái</th>
+            <th style="width: 170px;">Thao tác</th>
+        </tr>
+    </thead>
+
+    <tbody>
+        @foreach (var item in Model)
+        {
+            <tr>
+                <td>@item.Id</td>
+
+                <td>@item.Name</td>
+
+                <td>
+                    @item.MinPrice.ToString("N0") đ
+                </td>
+
+                <td>
+                    @if (item.MaxPrice.HasValue)
+                    {
+                        @($"{item.MaxPrice.Value:N0} đ")
+                    }
+                    else
+                    {
+                        <span>Không giới hạn</span>
+                    }
+                </td>
+
+                <td>@item.DisplayOrder</td>
+
+                <td>
+                    @if (item.IsActive)
+                    {
+                        <span class="badge bg-success">
+                            Đang hiển thị
+                        </span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-secondary">
+                            Đã ẩn
+                        </span>
+                    }
+                </td>
+
+                <td>
+                    <a asp-action="Edit"
+                       asp-route-id="@item.Id"
+                       class="btn btn-warning btn-sm">
+                        Sửa
+                    </a>
+
+                    <form asp-action="Delete"
+                          asp-route-id="@item.Id"
+                          method="post"
+                          class="d-inline"
+                          onsubmit="return confirm('Bạn có chắc muốn xóa khoảng giá này?');">
+
+                        @Html.AntiForgeryToken()
+
+                        <button type="submit"
+                                class="btn btn-danger btn-sm">
+                            Xóa
+                        </button>
+                    </form>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

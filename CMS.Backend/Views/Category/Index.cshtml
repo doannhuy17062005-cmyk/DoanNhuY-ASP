@@ -1,24 +1,29 @@
 ﻿@model IEnumerable<CMS.Data.Entities.Category>
+
 @{
     Layout = "_LayoutAdmin";
-}
-@{
     ViewData["Title"] = "Quản lý danh mục";
 }
 
 <div class="container mt-4">
     <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2 class="text-success fw-bold m-0 text-uppercase" style="letter-spacing: 1px;">Quản Lý Danh Mục Bài Viết</h2>
-        <a asp-controller="Category" asp-action="Create" class="btn btn-success btn-sm px-3 py-2 fw-semibold shadow-sm">
-            Thêm danh mục mới
+        <h2 class="text-success fw-bold m-0 text-uppercase" style="letter-spacing: 1px;">
+            Quản Lý Danh Mục Bài Viết
+        </h2>
+
+        <a asp-controller="Category"
+           asp-action="Create"
+           class="btn btn-success btn-sm px-3 py-2 fw-semibold shadow-sm">
+            <i class="bi bi-plus-lg"></i> Thêm danh mục mới
         </a>
     </div>
 
     @if (TempData["ErrorMessage"] != null)
     {
-        <a asp-controller="Category" asp-action="Create" class="btn btn-success btn-sm px-3 py-2 fw-semibold shadow-sm">
-            <i class="bi bi-plus-lg"></i> Thêm danh mục mới
-        </a>
+        <div class="alert alert-danger alert-dismissible fade show shadow-sm border-start border-danger border-3" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i> @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
     }
 
     @if (TempData["SuccessMessage"] != null)
@@ -28,6 +33,7 @@
             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
         </div>
     }
+
     <div class="card shadow-sm border-0 rounded-3">
         <div class="card-body p-0">
             <table class="table table-hover table-striped align-middle mb-0">
@@ -39,25 +45,45 @@
                         <th class="text-center pe-4" style="width: 20%;">Thao Tác</th>
                     </tr>
                 </thead>
+
                 <tbody>
                     @if (Model != null && Model.Any())
                     {
-                        @foreach (var item in Model)
+                        foreach (var item in Model)
                         {
                             <tr>
-                                <td class="ps-4 fw-bold text-secondary">@item.Id</td>
-                                <td class="fw-semibold">
-                                    <a asp-controller="Post" asp-action="Index" asp-route-id="@item.Id" class="text-primary text-decoration-none-hover" title="Xem các bài viết thuộc danh mục này">
-                                        @item.Name
-                                    </a>
+                                <td class="ps-4">@item.Id</td>
+
+                                <td>
+                                    @item.Name
                                 </td>
-                                <td class="text-muted text-truncate" style="max-width: 300px;">@item.Description</td>
+
+                                <td>
+                                    @item.Description
+                                </td>
+
                                 <td class="text-center pe-4">
-                                    <a asp-controller="Post" asp-action="Index" asp-route-id="@item.Id" class="btn btn-outline-info btn-sm me-1 font-monospace" title="Xem bài viết">Xem</a>
+                                    <a asp-controller="Category"
+                                       asp-action="Details"
+                                       asp-route-id="@item.Id"
+                                       class="btn btn-outline-info btn-sm">
+                                        Xem
+                                    </a>
 
-                                    <a asp-controller="Category" asp-action="Edit" asp-route-id="@item.Id" class="btn btn-outline-warning btn-sm me-1 font-monospace">Sửa</a>
+                                    <a asp-controller="Category"
+                                       asp-action="Edit"
+                                       asp-route-id="@item.Id"
+                                       class="btn btn-outline-warning btn-sm">
+                                        Sửa
+                                    </a>
 
-                                    <a asp-controller="Category" asp-action="Delete" asp-route-id="@item.Id" class="btn btn-outline-danger btn-sm font-monospace" onclick="return confirm('Bạn có chắc chắn muốn xóa danh mục này?')">Xóa</a>
+                                    <a asp-controller="Category"
+                                       asp-action="Delete"
+                                       asp-route-id="@item.Id"
+                                       class="btn btn-outline-danger btn-sm"
+                                       onclick="return confirm('Bạn có chắc muốn xóa danh mục này?')">
+                                        Xóa
+                                    </a>
                                 </td>
                             </tr>
                         }
@@ -65,7 +91,9 @@
                     else
                     {
                         <tr>
-                            <td colspan="4" class="text-center text-muted py-3">Chưa có dữ liệu danh mục nào được tìm thấy.</td>
+                            <td colspan="4" class="text-center text-muted py-3">
+                                Chưa có dữ liệu danh mục nào được tìm thấy.
+                            </td>
                         </tr>
                     }
                 </tbody>

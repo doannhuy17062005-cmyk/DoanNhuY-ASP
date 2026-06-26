@@ -35,5 +35,12 @@ namespace CMS.Data.Entities
         // Liên kết tới danh mục sản phẩm
         [ForeignKey("CategoryProductId")]
         public virtual CategoryProduct? CategoryProduct { get; set; }
+        public bool IsHot { get; set; } = false;
+
+        public bool IsSale { get; set; } = false;
+
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal? SalePrice { get; set; }
+
     }
 }
