@@ -1,45 +1,109 @@
 ﻿@model CMS.Data.Entities.User
+
 @{
     Layout = "_LayoutAdmin";
+    ViewData["Title"] = "Cập nhật thành viên";
 }
 
-<div class="container mt-4">
-    <div class="card shadow">
-        <div class="card-header bg-warning text-dark">
-            <h5 class="mb-0">CẬP NHẬT THÔNG TIN THÀNH VIÊN</h5>
+<div class="container py-4">
+    <div class="card shadow-sm">
+        <div class="card-header bg-dark text-white">
+            <h4 class="mb-0">
+                CẬP NHẬT THÀNH VIÊN
+            </h4>
         </div>
+
         <div class="card-body">
-            <form asp-action="Edit" method="post">
-                <input type="hidden" asp-for="Id" />
+            <form asp-action="Edit"
+                  asp-route-id="@Model.Id"
+                  method="post">
 
-                <div class="row mb-3">
-                    <div class="col-md-6">
-                        <label class="fw-bold">Tên đăng nhập:</label>
-                        <input asp-for="Username" class="form-control" readonly />
-                        <small class="text-muted">Tên đăng nhập không được phép sửa.</small>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="fw-bold">Mật khẩu mới:</label>
-                        <input type="password" name="NewPassword" class="form-control" placeholder="Để trống nếu không muốn đổi" />
-                    </div>
+                @Html.AntiForgeryToken()
+
+                <input asp-for="Id"
+                       type="hidden" />
+
+                <div asp-validation-summary="ModelOnly"
+                     class="text-danger mb-3">
                 </div>
 
-                <div class="row mb-3">
-                    <div class="col-md-6">
-                        <label class="fw-bold">Họ và Tên:</label>
-                        <input asp-for="FullName" class="form-control" required />
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="Username"
+                               class="form-label fw-bold">
+                            Tên đăng nhập
+                        </label>
+
+                        <input asp-for="Username"
+                               class="form-control" />
+
+                        <span asp-validation-for="Username"
+                              class="text-danger">
+                        </span>
                     </div>
-                    <div class="col-md-6">
-                        <label class="fw-bold">Vai trò:</label>
-                        <select asp-for="Role" class="form-select">
-                            <option value="Admin">Admin</option>
-                            <option value="Editor">Editor</option>
+
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-bold">
+                            Mật khẩu mới
+                        </label>
+
+                        <input type="password"
+                               name="newPassword"
+                               class="form-control"
+                               autocomplete="new-password"
+                               placeholder="Để trống nếu không đổi mật khẩu" />
+
+                        <small class="text-muted">
+                            Chỉ nhập khi muốn thay đổi mật khẩu.
+                        </small>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="FullName"
+                               class="form-label fw-bold">
+                            Họ và tên
+                        </label>
+
+                        <input asp-for="FullName"
+                               class="form-control" />
+
+                        <span asp-validation-for="FullName"
+                              class="text-danger">
+                        </span>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="Role"
+                               class="form-label fw-bold">
+                            Vai trò
+                        </label>
+
+                        <select asp-for="Role"
+                                class="form-select">
+                            <option value="Admin">
+                                Quản trị viên (Admin)
+                            </option>
+
+                            <option value="Editor">
+                                Biên tập viên (Editor)
+                            </option>
                         </select>
+
+                        <span asp-validation-for="Role"
+                              class="text-danger">
+                        </span>
                     </div>
                 </div>
 
-                <button type="submit" class="btn btn-primary">Cập nhật</button>
-                <a asp-action="Index" class="btn btn-secondary">Quay lại</a>
+                <button type="submit"
+                        class="btn btn-primary">
+                    Cập nhật thành viên
+                </button>
+
+                <a asp-action="Index"
+                   class="btn btn-secondary">
+                    Quay lại
+                </a>
             </form>
         </div>
     </div>

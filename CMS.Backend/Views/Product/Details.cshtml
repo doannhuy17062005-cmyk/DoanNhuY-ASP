@@ -1,0 +1,36 @@
+﻿@model CMS.Data.Entities.Product
+
+@{
+    Layout = "_LayoutAdmin";
+    ViewData["Title"] = "Chi tiết sản phẩm";
+}
+
+<div class="container mt-4">
+    <h2 class="text-success fw-bold text-uppercase mb-4">
+        Chi tiết sản phẩm
+    </h2>
+
+    <div class="card shadow-sm border-0 rounded-3">
+        <div class="card-body">
+            @if (!string.IsNullOrEmpty(Model.ImageUrl))
+            {
+                <div class="mb-3">
+                    <img src="@Model.ImageUrl"
+                         alt="@Model.Name"
+                         style="width:260px;height:180px;object-fit:cover;border-radius:10px;" />
+                </div>
+            }
+
+            <p><b>ID:</b> @Model.Id</p>
+            <p><b>Tên sản phẩm:</b> @Model.Name</p>
+            <p><b>Mô tả:</b> @Model.Description</p>
+            <p><b>Giá:</b> @String.Format("{0:N0} đ", Model.Price)</p>
+            <p><b>Tồn kho:</b> @Model.StockQuantity</p>
+            <p><b>Đường dẫn ảnh:</b> @Model.ImageUrl</p>
+
+            <a asp-controller="Product" asp-action="Index" class="btn btn-secondary">
+                Quay lại
+            </a>
+        </div>
+    </div>
+</div>

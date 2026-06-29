@@ -1,0 +1,233 @@
+﻿@model CMS.Data.Entities.Advertisement
+
+@{
+    Layout = "_LayoutAdmin";
+    ViewData["Title"] = "Sửa banner";
+}
+
+<div class="container py-4">
+    <div class="card shadow-sm">
+        <div class="card-header bg-warning">
+            <h4 class="mb-0">
+                CẬP NHẬT BANNER
+            </h4>
+        </div>
+
+        <div class="card-body">
+            <form asp-action="Edit"
+                  asp-route-id="@Model.Id"
+                  method="post"
+                  enctype="multipart/form-data">
+
+                @Html.AntiForgeryToken()
+
+                <input asp-for="Id"
+                       type="hidden" />
+
+                <div asp-validation-summary="ModelOnly"
+                     class="text-danger mb-3">
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Title"
+                           class="form-label fw-semibold">
+                        Tiêu đề banner
+                    </label>
+
+                    <input asp-for="Title"
+                           class="form-control" />
+
+                    <span asp-validation-for="Title"
+                          class="text-danger">
+                    </span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Description"
+                           class="form-label fw-semibold">
+                        Nội dung mô tả
+                    </label>
+
+                    <textarea asp-for="Description"
+                              class="form-control"
+                              rows="4"></textarea>
+
+                    <span asp-validation-for="Description"
+                          class="text-danger">
+                    </span>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">
+                        Ảnh banner
+                    </label>
+
+                    <div class="mb-3">
+                        @if (!string.IsNullOrWhiteSpace(Model.ImageUrl))
+                        {
+                            <img id="imagePreview"
+                                 src="@Model.ImageUrl"
+                                 alt="@Model.Title"
+                                 style="
+                                        width:100%;
+                                        max-width:650px;
+                                        height:280px;
+                                        object-fit:cover;
+                                        border:1px solid #dddddd;
+                                        border-radius:10px;
+                                        background:#f5f5f5;
+                                     " />
+                        }
+                        else
+                        {
+                            <img id="imagePreview"
+                                 src=""
+                                 alt="Ảnh banner xem trước"
+                                 style="
+                                        display:none;
+                                        width:100%;
+                                        max-width:650px;
+                                        height:280px;
+                                        object-fit:cover;
+                                        border:1px solid #dddddd;
+                                        border-radius:10px;
+                                        background:#f5f5f5;
+                                     " />
+                        }
+                    </div>
+
+                    <input type="file"
+                           id="imageFile"
+                           name="imageFile"
+                           class="form-control"
+                           accept=".jpg,.jpeg,.png,.webp"
+                           onchange="previewBannerImage(this)" />
+
+                    <small class="text-muted">
+                        Không chọn ảnh mới thì hệ thống sẽ giữ nguyên ảnh hiện tại.
+                        Ảnh được xem trước tự động sau khi chọn.
+                    </small>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <label asp-for="SortOrder"
+                               class="form-label fw-semibold">
+                            Thứ tự
+                        </label>
+
+                        <input asp-for="SortOrder"
+                               class="form-control"
+                               type="number"
+                               min="0" />
+
+                        <span asp-validation-for="SortOrder"
+                              class="text-danger">
+                        </span>
+                    </div>
+
+                    <div class="col-md-4 mb-3">
+                        <label asp-for="StartDate"
+                               class="form-label fw-semibold">
+                            Ngày bắt đầu
+                        </label>
+
+                        <input asp-for="StartDate"
+                               class="form-control"
+                               type="datetime-local" />
+
+                        <span asp-validation-for="StartDate"
+                              class="text-danger">
+                        </span>
+                    </div>
+
+                    <div class="col-md-4 mb-3">
+                        <label asp-for="EndDate"
+                               class="form-label fw-semibold">
+                            Ngày kết thúc
+                        </label>
+
+                        <input asp-for="EndDate"
+                               class="form-control"
+                               type="datetime-local" />
+
+                        <span asp-validation-for="EndDate"
+                              class="text-danger">
+                        </span>
+                    </div>
+                </div>
+
+                <div class="form-check mb-4">
+                    <input asp-for="IsActive"
+                           class="form-check-input" />
+
+                    <label asp-for="IsActive"
+                           class="form-check-label">
+                        Hiển thị banner
+                    </label>
+                </div>
+
+                <button type="submit"
+                        class="btn btn-warning">
+                    Cập nhật
+                </button>
+
+                <a asp-action="Index"
+                   class="btn btn-secondary">
+                    Quay lại
+                </a>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        function previewBannerImage(fileInput) {
+            const previewImage =
+                document.getElementById("imagePreview");
+
+            if (
+                !fileInput.files ||
+                fileInput.files.length === 0
+            ) {
+                return;
+            }
+
+            const file = fileInput.files[0];
+
+            const allowedTypes = [
+                "image/jpeg",
+                "image/png",
+                "image/webp"
+            ];
+
+            if (!allowedTypes.includes(file.type)) {
+                alert(
+                    "Chỉ được chọn ảnh JPG, JPEG, PNG hoặc WEBP."
+                );
+
+                fileInput.value = "";
+                return;
+            }
+
+            const maxSize = 5 * 1024 * 1024;
+
+            if (file.size > maxSize) {
+                alert(
+                    "Dung lượng ảnh không được vượt quá 5 MB."
+                );
+
+                fileInput.value = "";
+                return;
+            }
+
+            previewImage.src =
+                URL.createObjectURL(file);
+
+            previewImage.style.display = "block";
+        }
+    </script>
+}

@@ -1,0 +1,27 @@
+﻿syntax = "proto3";
+
+option csharp_namespace = "CMS.gRPCService";
+
+package category;
+
+service CategoryGrpc {
+  rpc GetDetail (CategoryIdRequest) returns (CategoryReply);
+  rpc GetAll (EmptyRequest) returns (CategoryListReply);
+}
+
+message CategoryIdRequest {
+  int32 id = 1;
+}
+
+message EmptyRequest {
+}
+
+message CategoryReply {
+  int32 id = 1;
+  string name = 2;
+  string description = 3;
+}
+
+message CategoryListReply {
+  repeated CategoryReply categories = 1;
+}

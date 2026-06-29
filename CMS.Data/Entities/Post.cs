@@ -1,10 +1,5 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
-using System;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace CMS.Data.Entities
 {
@@ -15,21 +10,22 @@ namespace CMS.Data.Entities
         public int Id { get; set; }
 
         // Tiêu đề bài viết
-        public string Title { get; set; }
+        public string Title { get; set; } = string.Empty;
 
-        // Nội dung bài viết
-        public string Content { get; set; }
+        // Nội dung bài viết lưu dưới dạng HTML
+        [Column(TypeName = "nvarchar(max)")]
+        public string Content { get; set; } = string.Empty;
 
-        // Đường dẫn hình ảnh bài viết
-        public string ImageUrl { get; set; }
+        // Đường dẫn hình ảnh đại diện bài viết
+        public string ImageUrl { get; set; } = string.Empty;
 
-        // Ngày tạo bài viết, mặc định là ngày hiện tại
+        // Ngày tạo bài viết
         public DateTime CreatedDate { get; set; } = DateTime.Now;
 
         // Khóa ngoại liên kết với danh mục
         public int CategoryId { get; set; }
 
         // Liên kết tới danh mục của bài viết
-        public virtual Category Category { get; set; }
+        public virtual Category Category { get; set; } = null!;
     }
 }

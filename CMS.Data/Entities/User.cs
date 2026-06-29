@@ -1,27 +1,26 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using System.ComponentModel.DataAnnotations;
 
 namespace CMS.Data.Entities
 {
-    // Class đại diện cho người dùng hệ thống
     public class User
     {
-        // Khóa chính của người dùng
+        [Key]
         public int Id { get; set; }
 
-        // Tên đăng nhập
-        public string Username { get; set; }
+        [Required]
+        [StringLength(100)]
+        public string Username { get; set; } = string.Empty;
 
-        // Mật khẩu đã mã hóa
-        public string PasswordHash { get; set; }
+        [Required]
+        [StringLength(255)]
+        public string PasswordHash { get; set; } = string.Empty;
 
-        // Họ tên người dùng
-        public string FullName { get; set; }
+        [Required]
+        [StringLength(200)]
+        public string FullName { get; set; } = string.Empty;
 
-        // Vai trò người dùng: Admin, Editor,...
-        public string Role { get; set; }
+        [Required]
+        [StringLength(50)]
+        public string Role { get; set; } = string.Empty;
     }
 }

@@ -1,0 +1,44 @@
+﻿@model CMS.Data.Entities.Category
+
+@{
+    Layout = "_LayoutAdmin";
+    ViewData["Title"] = "Chi tiết danh mục bài viết";
+}
+
+<div class="container mt-4">
+    <h5>Chi tiết danh mục bài viết</h5>
+    <hr />
+
+    <h2 class="text-success fw-bold text-uppercase mb-4 text-center">
+        Chi tiết danh mục bài viết
+    </h2>
+
+    <div class="card shadow-sm border-0 rounded-3">
+        <div class="card-body">
+            <p>
+                <strong>Mã ID:</strong> @Model.Id
+            </p>
+
+            <p>
+                <strong>Tên danh mục:</strong> @Model.Name
+            </p>
+
+            <p>
+                <strong>Mô tả:</strong> @Model.Description
+            </p>
+
+            <div class="d-flex gap-2 mt-3">
+                <a asp-action="Edit"
+                   asp-route-id="@Model.Id"
+                   class="btn btn-warning">
+                    Sửa
+                </a>
+
+                <a asp-action="Index"
+                   class="btn btn-secondary">
+                    Quay lại
+                </a>
+            </div>
+        </div>
+    </div>
+</div>

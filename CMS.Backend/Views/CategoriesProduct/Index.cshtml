@@ -1,0 +1,143 @@
+﻿
+@model IEnumerable<CMS.Data.Entities.CategoryProduct>
+
+@{
+    Layout = "_LayoutAdmin";
+    ViewData["Title"] = "Quản lý danh mục sản phẩm";
+}
+
+<div class="container mt-4">
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+        </div>
+    }
+
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+        </div>
+    }
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="text-success fw-bold m-0 text-uppercase">Quản lý danh mục sản phẩm</h2>
+
+        @if (User.IsInRole("Admin") || User.IsInRole("Editor"))
+        {
+            <a asp-controller="CategoriesProduct" asp-action="Create" class="btn btn-success">
+                <i class="bi bi-plus-circle"></i> Thêm danh mục sản phẩm
+            </a>
+        }
+    </div>
+
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover table-striped align-middle mb-0">
+                    <thead class="table-dark">
+                        <tr>
+                            <th style="width:7%;">ID</th>
+                            <th class="text-center" style="width:13%;">Ảnh đại diện</th>
+                            <th style="width:20%;">Tên danh mục</th>
+                            <th style="width:35%;">Mô tả</th>
+                            <th class="text-center" style="width:25%;">Thao tác</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @if (Model != null && Model.Any())
+                        {
+                            foreach (var item in Model)
+                            {
+                                <tr>
+                                    <td>@item.Id</td>
+
+                                    <td class="text-center">
+                                        @if (!string.IsNullOrWhiteSpace(item.ImageUrl))
+                                        {
+                                            <img src="@item.ImageUrl"
+                                                 alt="@item.Name"
+                                                 style="width:85px;height:85px;object-fit:cover;border-radius:50%;border:2px solid #dee2e6;"
+                                                 onerror="this.onerror=null;this.src='/img/default-product.jpg';" />
+                                        }
+                                        else
+                                        {
+                                            <img src="/img/default-product.jpg"
+                                                 alt="Chưa có ảnh"
+                                                 style="width:85px;height:85px;object-fit:cover;border-radius:50%;border:2px solid #dee2e6;" />
+                                        }
+                                    </td>
+
+                                    <td>
+                                        <strong>@item.Name</strong>
+                                    </td>
+
+                                    <td>
+                                        @if (!string.IsNullOrWhiteSpace(item.Description))
+                                        {
+                                            <div class="category-description">
+                                                @Html.Raw(item.Description)
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">Chưa có mô tả</span>
+                                        }
+                                    </td>
+
+                                    <td class="text-center">
+                                        <div class="d-flex gap-1 justify-content-center flex-wrap">
+                                            <a asp-controller="CategoriesProduct" asp-action="Details" asp-route-id="@item.Id" class="btn btn-outline-info btn-sm">
+                                                <i class="bi bi-eye"></i> Xem
+                                            </a>
+
+                                            @if (User.IsInRole("Admin") || User.IsInRole("Editor"))
+                                            {
+                                                <a asp-controller="CategoriesProduct" asp-action="Edit" asp-route-id="@item.Id" class="btn btn-outline-warning btn-sm">
+                                                    <i class="bi bi-pencil-square"></i> Sửa
+                                                </a>
+
+                                                <a asp-controller="CategoriesProduct" asp-action="Delete" asp-route-id="@item.Id" class="btn btn-outline-danger btn-sm" onclick="return confirm('Bạn có chắc muốn xóa danh mục @item.Name không?');">
+                                                    <i class="bi bi-trash"></i> Xóa
+                                                </a>
+                                            }
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="5" class="text-center text-muted py-4">Chưa có danh mục sản phẩm nào.</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .category-description {
+        max-width: 420px;
+        max-height: 100px;
+        overflow: hidden;
+        line-height: 1.5;
+    }
+
+        .category-description p {
+            margin-bottom: 4px;
+        }
+
+        .category-description img {
+            max-width: 100%;
+            height: auto;
+        }
+</style>
+
