@@ -1,8 +1,10 @@
-﻿using CMS.Data;
+﻿using BCrypt.Net; // Thư viện BCrypt.Net-Next thường dùng namespace này
+using CMS.Data;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using Microsoft.EntityFrameworkCore;
 
 namespace CMS.Backend.Controllers
 {
@@ -24,45 +26,103 @@ namespace CMS.Backend.Controllers
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Login(
-            string username,
-            string password
-        )
+    string username,
+    string password
+)
         {
-            var user = _context.Users.FirstOrDefault(u =>
-                u.Username == username &&
-                u.PasswordHash == password
-            );
+            if (
+                string.IsNullOrWhiteSpace(username) ||
+                string.IsNullOrWhiteSpace(password)
+            )
+            {
+                ViewBag.Error =
+                    "Vui lòng nhập đầy đủ thông tin!";
+
+                return View();
+            }
+
+            string normalizedUsername =
+                username.Trim();
+
+            var user = await _context.Users
+                .FirstOrDefaultAsync(u =>
+                    u.Username == normalizedUsername
+                );
 
             if (user == null)
             {
-                ViewBag.Error = "Tên đăng nhập hoặc mật khẩu không đúng!";
+                ViewBag.Error =
+                    "Tên đăng nhập hoặc mật khẩu không đúng!";
+
+                return View();
+            }
+
+            bool passwordValid = false;
+
+            try
+            {
+                if (!string.IsNullOrWhiteSpace(user.PasswordHash))
+                {
+                    passwordValid =
+                        BCrypt.Net.BCrypt.Verify(
+                            password,
+                            user.PasswordHash
+                        );
+                }
+            }
+            catch
+            {
+                passwordValid = false;
+            }
+
+            if (!passwordValid)
+            {
+                ViewBag.Error =
+                    "Tên đăng nhập hoặc mật khẩu không đúng!";
+
                 return View();
             }
 
             var claims = new List<Claim>
-            {
-                new Claim(ClaimTypes.Name, user.Username),
-                new Claim(ClaimTypes.Role, user.Role),
-                new Claim("FullName", user.FullName ?? user.Username)
-            };
+    {
+        new Claim(
+            ClaimTypes.Name,
+            user.Username
+        ),
 
-            var claimsIdentity = new ClaimsIdentity(
-                claims,
-                CookieAuthenticationDefaults.AuthenticationScheme
-            );
+        new Claim(
+            ClaimTypes.Role,
+            user.Role
+        ),
 
-            var authProperties = new AuthenticationProperties
-            {
-                IsPersistent = true
-            };
+        new Claim(
+            "FullName",
+            user.FullName ?? user.Username
+        )
+    };
+
+            var claimsIdentity =
+                new ClaimsIdentity(
+                    claims,
+                    CookieAuthenticationDefaults
+                        .AuthenticationScheme
+                );
+
+            var claimsPrincipal =
+                new ClaimsPrincipal(
+                    claimsIdentity
+                );
 
             await HttpContext.SignInAsync(
-                CookieAuthenticationDefaults.AuthenticationScheme,
-                new ClaimsPrincipal(claimsIdentity),
-                authProperties
+                CookieAuthenticationDefaults
+                    .AuthenticationScheme,
+                claimsPrincipal
             );
 
-            return RedirectToAction("Index", "Dashboard");
+            return RedirectToAction(
+                "Index",
+                "Dashboard"
+            );
         }
 
         [HttpGet]

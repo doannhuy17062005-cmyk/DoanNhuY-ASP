@@ -1,23 +1,38 @@
-﻿
+﻿```cshtml
 <!DOCTYPE html>
 <html lang="vi">
 <head>
     <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - NhuyiCMS-Admin</title>
 
-    <title>
-        @ViewData["Title"] - NhuyiCMS-Admin
-    </title>
-
-    <link rel="stylesheet"
-          href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
-
-    <link rel="stylesheet"
-          href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" />
 
     <style>
+        .ck-editor {
+            width: 100%;
+        }
+
+        .ck-editor__editable {
+            min-height: 350px;
+        }
+
+        .ck-content img {
+            max-width: 100%;
+            height: auto;
+        }
+
+        .ck-content figure.image {
+            text-align: center;
+        }
+
+            .ck-content figure.image img {
+                display: inline-block;
+                max-width: 100%;
+            }
+
         .sidebar {
             min-height: 100vh;
             background-color: #212529;
@@ -59,6 +74,8 @@
         }
     </style>
 </head>
+```
+
 
 <body>
     <div class="container-fluid">
@@ -142,6 +159,14 @@
                     <div class="menu-header">
                         Kinh doanh / Bán hàng
                     </div>
+                    <a asp-controller="Advertisement"
+                       asp-action="Index"
+                       class="sidebar-link">
+
+                        <i class="bi bi-images"></i>
+
+                        <span>Quản lý banner</span>
+                    </a>
 
                     <a asp-controller="CategoriesProduct"
                        asp-action="Index">

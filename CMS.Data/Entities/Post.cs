@@ -1,4 +1,7 @@
-﻿namespace CMS.Data.Entities
+﻿using System;
+using System.ComponentModel.DataAnnotations.Schema;
+
+namespace CMS.Data.Entities
 {
     // Class đại diện cho bài viết
     public class Post
@@ -9,10 +12,11 @@
         // Tiêu đề bài viết
         public string Title { get; set; } = string.Empty;
 
-        // Nội dung bài viết
+        // Nội dung bài viết lưu dưới dạng HTML
+        [Column(TypeName = "nvarchar(max)")]
         public string Content { get; set; } = string.Empty;
 
-        // Đường dẫn hình ảnh bài viết
+        // Đường dẫn hình ảnh đại diện bài viết
         public string ImageUrl { get; set; } = string.Empty;
 
         // Ngày tạo bài viết
@@ -24,4 +28,4 @@
         // Liên kết tới danh mục của bài viết
         public virtual Category Category { get; set; } = null!;
     }
-}   
+}

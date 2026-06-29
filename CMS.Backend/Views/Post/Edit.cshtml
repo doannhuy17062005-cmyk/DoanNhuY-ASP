@@ -1,16 +1,25 @@
-﻿@model CMS.Data.Entities.Post
+﻿```cshtml
+@model CMS.Data.Entities.Post
 
 @{
     Layout = "_LayoutAdmin";
     ViewData["Title"] = "Sửa bài viết";
 }
 
+<style>
+    .ck-editor {
+        width: 100%;
+    }
+
+    .ck-editor__editable {
+        min-height: 300px;
+    }
+</style>
+
 <div class="container mt-4">
     <div class="card shadow">
         <div class="card-header bg-warning text-dark">
-            <h4 class="mb-0">
-                <i class="bi bi-pencil-square"></i> SỬA BÀI VIẾT
-            </h4>
+            <h4 class="mb-0"><i class="bi bi-pencil-square"></i> SỬA BÀI VIẾT</h4>
         </div>
 
         <div class="card-body">
@@ -20,39 +29,38 @@
                 <input type="hidden" asp-for="Id" />
                 <input type="hidden" asp-for="ImageUrl" />
 
+                <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
                 <div class="row">
                     <div class="col-md-8">
                         <div class="mb-3">
-                            <label class="form-label fw-bold">Tiêu đề bài viết:</label>
+                            <label asp-for="Title" class="form-label fw-bold">Tiêu đề bài viết:</label>
                             <input asp-for="Title" class="form-control" />
+                            <span asp-validation-for="Title" class="text-danger"></span>
                         </div>
 
                         <div class="mb-3">
-                            <label class="form-label fw-bold">Nội dung chi tiết:</label>
-                            <textarea asp-for="Content"
-                                      id="postContent"
-                                      class="form-control">
-                            </textarea>
+                            <label asp-for="Content" class="form-label fw-bold">Nội dung chi tiết:</label>
+                            <textarea asp-for="Content" id="Content" class="form-control"></textarea>
+                            <span asp-validation-for="Content" class="text-danger"></span>
                         </div>
                     </div>
 
                     <div class="col-md-4">
                         <div class="mb-3">
-                            <label class="form-label fw-bold">Chuyên mục:</label>
+                            <label asp-for="CategoryId" class="form-label fw-bold">Chuyên mục:</label>
                             <select asp-for="CategoryId" class="form-select" asp-items="ViewBag.CategoryList">
                                 <option value="">-- Chọn danh mục --</option>
                             </select>
+                            <span asp-validation-for="CategoryId" class="text-danger"></span>
                         </div>
 
                         <div class="mb-3">
-                            <label class="form-label fw-bold">Ảnh đại diện hiện tại:</label>
-                            <br />
+                            <label class="form-label fw-bold">Ảnh đại diện hiện tại:</label><br />
 
                             @if (!string.IsNullOrEmpty(Model.ImageUrl))
                             {
-                                <img src="@Model.ImageUrl"
-                                     alt="@Model.Title"
-                                     style="width:220px;height:140px;object-fit:cover;border-radius:8px;border:1px solid #ddd;" />
+                                <img src="@Model.ImageUrl" alt="@Model.Title" style="width:220px;height:140px;object-fit:cover;border-radius:8px;border:1px solid #ddd;" />
                             }
                             else
                             {
@@ -63,26 +71,20 @@
                         <div class="mb-3">
                             <label class="form-label fw-bold">Tải ảnh đại diện mới:</label>
                             <input type="file" name="uploadImage" class="form-control" accept="image/*" />
-                            <small class="text-muted">
-                                Nếu không chọn ảnh mới thì hệ thống sẽ giữ ảnh cũ.
-                            </small>
+                            <small class="text-muted">Nếu không chọn ảnh mới thì hệ thống sẽ giữ ảnh cũ.</small>
                         </div>
 
                         <div class="mb-3">
-                            <label class="form-label fw-bold">Ngày đăng:</label>
+                            <label asp-for="CreatedDate" class="form-label fw-bold">Ngày đăng:</label>
                             <input asp-for="CreatedDate" type="date" class="form-control" />
+                            <span asp-validation-for="CreatedDate" class="text-danger"></span>
                         </div>
 
                         <hr />
 
                         <div class="d-grid gap-2">
-                            <button type="submit" class="btn btn-warning">
-                                Cập nhật bài viết
-                            </button>
-
-                            <a asp-action="Index" class="btn btn-secondary">
-                                Quay lại danh sách
-                            </a>
+                            <button type="submit" class="btn btn-warning">Cập nhật bài viết</button>
+                            <a asp-action="Index" class="btn btn-secondary">Quay lại danh sách</a>
                         </div>
                     </div>
                 </div>
@@ -90,3 +92,13 @@
         </div>
     </div>
 </div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+
+    <script src="https://cdn.ckeditor.com/ckeditor5/41.3.0/classic/ckeditor.js"></script>
+    <script src="~/js/ckeditor-post.js"></script>
+}
+```

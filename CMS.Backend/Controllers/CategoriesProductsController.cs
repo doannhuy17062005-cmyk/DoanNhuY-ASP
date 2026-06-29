@@ -1,6 +1,6 @@
-﻿using CMS.Data;
+﻿
+using CMS.Data;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace CMS.Backend.Controllers
 {
@@ -25,7 +25,8 @@ namespace CMS.Backend.Controllers
                 {
                     cp.Id,
                     cp.Name,
-                    cp.Description
+                    cp.Description,
+                    cp.ImageUrl
                 })
                 .ToList();
 
@@ -33,7 +34,7 @@ namespace CMS.Backend.Controllers
         }
 
         // GET: /api/CategoriesProducts/1
-        [HttpGet("{id}")]
+        [HttpGet("{id:int}")]
         public IActionResult GetDetail(int id)
         {
             var category = _context.CategoriesProducts
@@ -42,7 +43,8 @@ namespace CMS.Backend.Controllers
                 {
                     cp.Id,
                     cp.Name,
-                    cp.Description
+                    cp.Description,
+                    cp.ImageUrl
                 })
                 .FirstOrDefault();
 
@@ -55,3 +57,4 @@ namespace CMS.Backend.Controllers
         }
     }
 }
+

@@ -3,9 +3,9 @@
     public interface IEmailService
     {
         Task SendEmailAsync(
-            string receiverEmail,
+            string toEmail,
             string subject,
-            string htmlContent
+            string htmlBody
         );
     }
 }

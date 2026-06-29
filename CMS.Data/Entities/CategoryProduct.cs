@@ -25,5 +25,6 @@ namespace CMS.Data.Entities
 
         // Danh sách sản phẩm thuộc danh mục này
         public virtual ICollection<Product>? Products { get; set; }
+        public string? ImageUrl { get; set; }
     }
 }

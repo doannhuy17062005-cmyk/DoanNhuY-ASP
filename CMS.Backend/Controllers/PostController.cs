@@ -4,15 +4,17 @@
 * Ngày sửa: 30/05/2026
 * Mô tả: Controller quản lý bài viết gồm Index, Details, Create, Edit và Delete
 */
-
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using CMS.Data;
 using CMS.Data.Entities;
 using Microsoft.AspNetCore.Authorization;
-using System.IO;
 using System;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace CMS.Backend.Controllers
 {
@@ -60,6 +62,44 @@ namespace CMS.Backend.Controllers
             return View();
         }
 
+        [HttpPost]
+        public async Task<IActionResult> UploadImage(IFormFile upload)
+        {
+            if (upload == null || upload.Length == 0)
+            {
+                return BadRequest(new { error = new { message = "Vui lòng chọn hình ảnh." } });
+            }
+
+            var extension = Path.GetExtension(upload.FileName).ToLowerInvariant();
+            var allowedExtensions = new[] { ".jpg", ".jpeg", ".png", ".gif", ".webp" };
+
+            if (!allowedExtensions.Contains(extension))
+            {
+                return BadRequest(new { error = new { message = "Chỉ chấp nhận ảnh JPG, JPEG, PNG, GIF hoặc WEBP." } });
+            }
+
+            if (upload.Length > 5 * 1024 * 1024)
+            {
+                return BadRequest(new { error = new { message = "Dung lượng ảnh không được vượt quá 5MB." } });
+            }
+
+            var uploadFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "posts");
+
+            if (!Directory.Exists(uploadFolder))
+            {
+                Directory.CreateDirectory(uploadFolder);
+            }
+
+            var fileName = $"{Guid.NewGuid():N}{extension}";
+            var filePath = Path.Combine(uploadFolder, fileName);
+
+            await using var stream = new FileStream(filePath, FileMode.Create);
+            await upload.CopyToAsync(stream);
+
+            var imageUrl = $"{Request.Scheme}://{Request.Host}/uploads/posts/{fileName}";
+
+            return Ok(new { url = imageUrl });
+        }
         // Xử lý thêm bài viết
         [HttpPost]
         [ValidateAntiForgeryToken]

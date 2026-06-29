@@ -18,5 +18,6 @@ namespace CMS.Data
         public DbSet<OrderDetail> OrderDetails { get; set; } = null!;
         public DbSet<ContactMessage> ContactMessages { get; set; } = null!;
         public DbSet<PriceRange> PriceRanges { get; set; } = null!;
+        public DbSet<Advertisement> Advertisements { get; set; }
     }
 }

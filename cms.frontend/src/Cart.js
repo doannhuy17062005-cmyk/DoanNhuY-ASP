@@ -1,186 +1,133 @@
 ﻿
 import { useEffect, useState } from "react";
-import {
-    Link,
-    useNavigate,
-} from "react-router-dom";
-
+import { Link, useNavigate } from "react-router-dom";
 import Header from "./components/Header";
 import Footer from "./components/Footer";
 import API_URL from "./config";
-
+import { saveCart } from "./utils/cartUtils";
 import "./App.css";
+import "./Cart.css";
 
 function Cart() {
     const navigate = useNavigate();
 
-    const [cart, setCart] =
-        useState([]);
-
-    const [
-        selectedProductIds,
-        setSelectedProductIds,
-    ] = useState([]);
+    const [cart, setCart] = useState([]);
+    const [selectedProductIds, setSelectedProductIds] = useState([]);
 
     useEffect(() => {
         try {
-            const savedCart =
-                JSON.parse(
-                    localStorage.getItem("cart")
-                ) || [];
-
-            const validCart =
-                Array.isArray(savedCart)
-                    ? savedCart
-                    : [];
+            const savedCart = JSON.parse(localStorage.getItem("cart")) || [];
+            const validCart = Array.isArray(savedCart) ? savedCart : [];
 
             setCart(validCart);
-
-            // Mặc định chọn tất cả sản phẩm.
-            setSelectedProductIds(
-                validCart.map((item) =>
-                    Number(item.id)
-                )
-            );
+            setSelectedProductIds(validCart.map((item) => Number(item.id)));
         } catch (error) {
-            console.error(
-                "Lỗi đọc giỏ hàng:",
-                error
-            );
-
+            console.error("Lỗi đọc giỏ hàng:", error);
             setCart([]);
             setSelectedProductIds([]);
         }
     }, []);
 
-    const saveCart = (newCart) => {
+    const updateCart = (newCart) => {
         setCart(newCart);
+        saveCart(newCart);
 
-        localStorage.setItem(
-            "cart",
-            JSON.stringify(newCart)
-        );
-
-        // Loại bỏ những ID đã bị xóa khỏi giỏ hàng.
-        setSelectedProductIds(
-            (currentIds) =>
-                currentIds.filter(
-                    (selectedId) =>
-                        newCart.some(
-                            (item) =>
-                                Number(item.id) ===
-                                Number(selectedId)
-                        )
+        setSelectedProductIds((currentIds) =>
+            currentIds.filter((selectedId) =>
+                newCart.some(
+                    (item) => Number(item.id) === Number(selectedId)
                 )
+            )
         );
     };
 
     const increaseQuantity = (id) => {
-        const newCart = cart.map(
-            (item) =>
-                Number(item.id) ===
-                Number(id)
-                    ? {
-                          ...item,
-                          quantity:
-                              Number(
-                                  item.quantity ||
-                                      0
-                              ) + 1,
-                      }
-                    : item
-        );
+        let exceededStock = false;
 
-        saveCart(newCart);
+        const newCart = cart.map((item) => {
+            if (Number(item.id) !== Number(id)) {
+                return item;
+            }
+
+            const currentQuantity = Number(item.quantity || 0);
+            const stockQuantity = Number(item.stockQuantity || 0);
+
+            if (stockQuantity <= 0 || currentQuantity >= stockQuantity) {
+                exceededStock = true;
+                return item;
+            }
+
+            return {
+                ...item,
+                quantity: currentQuantity + 1
+            };
+        });
+
+        if (exceededStock) {
+            alert("Số lượng sản phẩm trong kho không đủ!");
+            return;
+        }
+
+        updateCart(newCart);
     };
 
     const decreaseQuantity = (id) => {
-        const newCart = cart
-            .map((item) =>
-                Number(item.id) ===
-                Number(id)
-                    ? {
-                          ...item,
-                          quantity:
-                              Number(
-                                  item.quantity ||
-                                      0
-                              ) - 1,
-                      }
-                    : item
-            )
-            .filter(
-                (item) =>
-                    Number(item.quantity) >
-                    0
-            );
+        const newCart = cart.map((item) => {
+            if (Number(item.id) !== Number(id)) {
+                return item;
+            }
 
-        saveCart(newCart);
+            return {
+                ...item,
+                quantity: Math.max(1, Number(item.quantity || 1) - 1)
+            };
+        });
+
+        updateCart(newCart);
     };
 
     const removeItem = (id) => {
-        const confirmed =
-            window.confirm(
-                "Bạn có chắc muốn xóa sản phẩm này khỏi giỏ hàng?"
-            );
+        const confirmed = window.confirm(
+            "Bạn có chắc muốn xóa sản phẩm này khỏi giỏ hàng?"
+        );
 
         if (!confirmed) {
             return;
         }
 
         const newCart = cart.filter(
-            (item) =>
-                Number(item.id) !==
-                Number(id)
+            (item) => Number(item.id) !== Number(id)
         );
 
-        saveCart(newCart);
+        updateCart(newCart);
     };
 
-    const handleSelectProduct = (
-        productId
-    ) => {
-        const normalizedId =
-            Number(productId);
+    const handleSelectProduct = (productId) => {
+        const normalizedId = Number(productId);
 
-        setSelectedProductIds(
-            (currentIds) => {
-                const isSelected =
-                    currentIds.some(
-                        (id) =>
-                            Number(id) ===
-                            normalizedId
-                    );
+        setSelectedProductIds((currentIds) => {
+            const isSelected = currentIds.some(
+                (id) => Number(id) === normalizedId
+            );
 
-                if (isSelected) {
-                    return currentIds.filter(
-                        (id) =>
-                            Number(id) !==
-                            normalizedId
-                    );
-                }
-
-                return [
-                    ...currentIds,
-                    normalizedId,
-                ];
+            if (isSelected) {
+                return currentIds.filter(
+                    (id) => Number(id) !== normalizedId
+                );
             }
-        );
-    };
 
+            return [...currentIds, normalizedId];
+        });
+    };
 
     const getCartImage = (item) => {
-        if (!item.imageUrl) {
+        if (!item?.imageUrl) {
             return "/img/default-product.jpg";
         }
 
         if (
-            item.imageUrl.startsWith(
-                "http://"
-            ) ||
-            item.imageUrl.startsWith(
-                "https://"
-            )
+            item.imageUrl.startsWith("http://") ||
+            item.imageUrl.startsWith("https://")
         ) {
             return item.imageUrl;
         }
@@ -188,48 +135,34 @@ function Cart() {
         return `${ API_URL }${ item.imageUrl } `;
     };
 
-    const selectedCartItems =
-        cart.filter((item) =>
-            selectedProductIds.some(
-                (id) =>
-                    Number(id) ===
-                    Number(item.id)
-            )
-        );
+    const selectedCartItems = cart.filter((item) =>
+        selectedProductIds.some(
+            (id) => Number(id) === Number(item.id)
+        )
+    );
 
-    const totalAmount =
-        selectedCartItems.reduce(
-            (sum, item) =>
-                sum +
-                Number(item.price || 0) *
-                    Number(
-                        item.quantity || 0
-                    ),
-            0
-        );
+    const totalAmount = selectedCartItems.reduce(
+        (sum, item) =>
+            sum +
+            Number(item.price || 0) *
+                Number(item.quantity || 0),
+        0
+    );
 
     const goCheckout = () => {
         if (cart.length === 0) {
-            alert(
-                "Giỏ hàng đang trống."
-            );
+            alert("Giỏ hàng đang trống.");
             return;
         }
 
-        if (
-            selectedCartItems.length === 0
-        ) {
-            alert(
-                "Vui lòng chọn ít nhất một sản phẩm để thanh toán."
-            );
+        if (selectedCartItems.length === 0) {
+            alert("Vui lòng chọn ít nhất một sản phẩm để thanh toán.");
             return;
         }
 
         localStorage.setItem(
             "checkoutCart",
-            JSON.stringify(
-                selectedCartItems
-            )
+            JSON.stringify(selectedCartItems)
         );
 
         navigate("/checkout");
@@ -242,29 +175,18 @@ function Cart() {
             <main className="cart-page-main">
                 <div className="cart-container">
                     <div className="cart-breadcrumb">
-                        <Link to="/">
-                            Trang chủ
-                        </Link>
-
+                        <Link to="/">Trang chủ</Link>
                         <span>›</span>
-
-                        <strong>
-                            Giỏ hàng
-                        </strong>
+                        <strong>Giỏ hàng</strong>
                     </div>
 
                     <h1>Giỏ hàng</h1>
 
                     {cart.length === 0 ? (
                         <div className="cart-empty-box">
-                            <h2>
-                                Giỏ hàng đang trống
-                            </h2>
+                            <h2>Giỏ hàng đang trống</h2>
 
-                            <p>
-                                Bạn chưa có sản phẩm
-                                nào trong giỏ hàng.
-                            </p>
+                            <p>Bạn chưa có sản phẩm nào trong giỏ hàng.</p>
 
                             <Link
                                 to="/products"
@@ -275,19 +197,14 @@ function Cart() {
                         </div>
                     ) : (
                         <>
-                                
-                                <div className="cart-count">
-                                    Giỏ hàng của bạn hiện có{" "}
-                                    <strong>{cart.length}</strong>{" "}
-                                    sản phẩm
-                                </div>
+                            <div className="cart-count">
+                                Giỏ hàng của bạn hiện có{" "}
+                                <strong>{cart.length}</strong> sản phẩm
+                            </div>
 
-                                <div className="cart-table">
-                                    <div className="cart-row cart-head">
-                                        <div className="cart-select-column">
-                                            Chọn
-                                        </div>
-
+                                <div className="shopping-cart-table">
+                                    <div className="shopping-cart-row shopping-cart-header">
+                                        <div>Chọn</div>
                                         <div>Sản phẩm</div>
                                         <div>Đơn giá</div>
                                         <div>Số lượng</div>
@@ -295,128 +212,87 @@ function Cart() {
                                     </div>
 
                                     {cart.map((item) => {
-                                        const isSelected =
-                                            selectedProductIds.some(
-                                                (id) =>
-                                                    Number(id) ===
-                                                    Number(item.id)
-                                            );
+                                        const isSelected = selectedProductIds.some(
+                                            (id) => Number(id) === Number(item.id)
+                                        );
 
                                         return (
                                             <div
-                                                className={`cart-row cart-item-row ${isSelected
-                                                        ? "cart-row-selected"
-                                                        : ""
+                                                className={`shopping-cart-row shopping-cart-item ${isSelected ? "shopping-cart-item-selected" : ""
                                                     }`}
                                                 key={item.id}
                                             >
-                                                {/* Cột 1: Chọn */}
-                                                <div className="cart-select-column">
+                                                <div className="shopping-cart-select">
                                                     <input
                                                         type="checkbox"
                                                         checked={isSelected}
-                                                        onChange={() =>
-                                                            handleSelectProduct(
-                                                                item.id
-                                                            )
-                                                        }
+                                                        onChange={() => handleSelectProduct(item.id)}
                                                         aria-label={`Chọn ${item.name}`}
                                                     />
                                                 </div>
 
-                                                {/* Cột 2: Sản phẩm */}
-                                                <div className="cart-product-column">
+                                                <div className="shopping-cart-product">
                                                     <Link
                                                         to={`/product/${item.id}`}
-                                                        className="cart-image-link"
+                                                        className="shopping-cart-image"
                                                     >
                                                         <img
                                                             src={getCartImage(item)}
-                                                            alt={
-                                                                item.name ||
-                                                                "Sản phẩm"
-                                                            }
+                                                            alt={item.name || "Sản phẩm"}
                                                             onError={(event) => {
-                                                                event.currentTarget.onerror =
-                                                                    null;
-
+                                                                event.currentTarget.onerror = null;
                                                                 event.currentTarget.src =
                                                                     "/img/default-product.jpg";
                                                             }}
                                                         />
                                                     </Link>
 
-                                                    <div className="cart-product-detail">
+                                                    <div className="shopping-cart-product-info">
                                                         <Link
                                                             to={`/product/${item.id}`}
-                                                            className="cart-product-name"
+                                                            className="shopping-cart-product-name"
                                                         >
                                                             {item.name}
                                                         </Link>
 
                                                         <button
                                                             type="button"
-                                                            className="cart-remove-button"
-                                                            onClick={() =>
-                                                                removeItem(item.id)
-                                                            }
+                                                            className="shopping-cart-remove"
+                                                            onClick={() => removeItem(item.id)}
                                                         >
                                                             Xóa
                                                         </button>
                                                     </div>
                                                 </div>
 
-                                                {/* Cột 3: Đơn giá */}
-                                                <div className="cart-price">
-                                                    {Number(
-                                                        item.price || 0
-                                                    ).toLocaleString("vi-VN")}
-                                                    đ
+                                                <div className="shopping-cart-price">
+                                                    {Number(item.price || 0).toLocaleString("vi-VN")}đ
                                                 </div>
 
-                                                {/* Cột 4: Số lượng */}
-                                                <div className="cart-quantity">
+                                                <div className="shopping-cart-quantity">
                                                     <button
                                                         type="button"
-                                                        onClick={() =>
-                                                            decreaseQuantity(
-                                                                item.id
-                                                            )
-                                                        }
+                                                        onClick={() => decreaseQuantity(item.id)}
+                                                        disabled={Number(item.quantity || 1) <= 1}
                                                     >
                                                         −
                                                     </button>
 
-                                                    <span>
-                                                        {Number(
-                                                            item.quantity || 1
-                                                        )}
-                                                    </span>
+                                                    <span>{Number(item.quantity || 1)}</span>
 
                                                     <button
                                                         type="button"
-                                                        onClick={() =>
-                                                            increaseQuantity(
-                                                                item.id
-                                                            )
-                                                        }
+                                                        onClick={() => increaseQuantity(item.id)}
                                                     >
                                                         +
                                                     </button>
                                                 </div>
 
-                                                {/* Cột 5: Thành tiền */}
-                                                <div className="cart-total">
+                                                <div className="shopping-cart-total">
                                                     {(
-                                                        Number(
-                                                            item.price || 0
-                                                        ) *
-                                                        Number(
-                                                            item.quantity || 0
-                                                        )
-                                                    ).toLocaleString(
-                                                        "vi-VN"
-                                                    )}
+                                                        Number(item.price || 0) *
+                                                        Number(item.quantity || 0)
+                                                    ).toLocaleString("vi-VN")}
                                                     đ
                                                 </div>
                                             </div>
@@ -424,38 +300,33 @@ function Cart() {
                                     })}
                                 </div>
 
-                                <div className="cart-summary">
-                                    <div className="cart-selected-summary">
-                                        Đã chọn:{" "}
-                                        <strong>
-                                            {selectedCartItems.length}
-                                        </strong>{" "}
-                                        sản phẩm
-                                    </div>
-
-                                    <div className="cart-summary-total">
-                                        <span>Tổng tiền:</span>
-
-                                        <strong>
-                                            {totalAmount.toLocaleString(
-                                                "vi-VN"
-                                            )}
-                                            đ
-                                        </strong>
-                                    </div>
-
-                                    <button
-                                        type="button"
-                                        onClick={goCheckout}
-                                        disabled={
-                                            selectedCartItems.length === 0
-                                        }
-                                    >
-                                        Thanh toán
-                                    </button>
+                            <div className="cart-summary">
+                                <div className="cart-selected-summary">
+                                    Đã chọn:{" "}
+                                    <strong>
+                                        {selectedCartItems.length}
+                                    </strong>{" "}
+                                    sản phẩm
                                 </div>
-                              
 
+                                <div className="cart-summary-total">
+                                    <span>Tổng tiền:</span>
+
+                                    <strong>
+                                        {totalAmount.toLocaleString("vi-VN")}đ
+                                    </strong>
+                                </div>
+
+                                <button
+                                    type="button"
+                                    onClick={goCheckout}
+                                    disabled={
+                                        selectedCartItems.length === 0
+                                    }
+                                >
+                                    Thanh toán
+                                </button>
+                            </div>
                         </>
                     )}
                 </div>

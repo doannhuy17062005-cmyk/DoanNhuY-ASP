@@ -1,4 +1,4 @@
-﻿```cshtml
+﻿
 @model CMS.Data.Entities.Customer
 
 @{
@@ -80,11 +80,11 @@
                 </div>
 
                 <div class="mb-3">
-                    <label asp-for="Password" class="form-label">
+                    <label asp-for="PasswordHash" class="form-label">
                         Mật khẩu mới
                     </label>
 
-                    <input asp-for="Password"
+                    <input asp-for="PasswordHash"
                            type="password"
                            class="form-control"
                            placeholder="Để trống nếu không muốn đổi mật khẩu" />
@@ -93,7 +93,7 @@
                         Không nhập nếu muốn giữ nguyên mật khẩu hiện tại.
                     </div>
 
-                    <span asp-validation-for="Password"
+                    <span asp-validation-for="PasswordHash"
                           class="text-danger">
                     </span>
                 </div>
@@ -121,4 +121,4 @@
         await Html.RenderPartialAsync("_ValidationScriptsPartial");
     }
 }
-```
+

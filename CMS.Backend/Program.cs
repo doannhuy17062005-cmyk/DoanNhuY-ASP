@@ -129,5 +129,22 @@ app.MapControllerRoute(
 // Route API
 app.MapControllers();
 
+using (var scope = app.Services.CreateScope())
+{
+    var context = scope.ServiceProvider
+        .GetRequiredService<ApplicationDbContext>();
+
+    var user = context.Users
+        .FirstOrDefault(u => u.Username == "admin");
+
+    if (user != null)
+    {
+        user.PasswordHash =
+            BCrypt.Net.BCrypt.HashPassword("Admin@123");
+
+        context.SaveChanges();
+    }
+}
+
 app.Run();
 

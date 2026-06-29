@@ -52,7 +52,7 @@ namespace CMS.Backend.Controllers
             {
                 FullName = request.FullName.Trim(),
                 Email = email,
-                Password = BCrypt.Net.BCrypt.HashPassword(request.Password),
+                PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password),
                 Phone = request.Phone?.Trim(),
                 Address = request.Address?.Trim()
             };
@@ -106,22 +106,22 @@ namespace CMS.Backend.Controllers
             bool passwordCorrect;
 
             // Tài khoản đã mã hóa BCrypt
-            if (customer.Password.StartsWith("$2"))
+            if (customer.PasswordHash.StartsWith("$2"))
             {
                 passwordCorrect = BCrypt.Net.BCrypt.Verify(
                     request.Password,
-                    customer.Password
+                    customer.PasswordHash
                 );
             }
             else
             {
                 // Hỗ trợ tài khoản cũ lưu mật khẩu thường
-                passwordCorrect = customer.Password == request.Password;
+                passwordCorrect = customer.PasswordHash == request.Password;
 
                 // Nếu đăng nhập đúng thì tự chuyển sang BCrypt
                 if (passwordCorrect)
                 {
-                    customer.Password =
+                    customer.PasswordHash =
                         BCrypt.Net.BCrypt.HashPassword(request.Password);
 
                     _context.SaveChanges();

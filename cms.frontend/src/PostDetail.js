@@ -63,18 +63,20 @@ function PostDetail() {
     }, [postId]);
 
     const getPostImage = (item) => {
-        if (!item?.imageUrl) {
-            return "/img/default-product.jpg";
-        }
+        if (!item?.imageUrl) return "/img/default-product.jpg";
 
-        if (
-            item.imageUrl.startsWith("http://") ||
-            item.imageUrl.startsWith("https://")
-        ) {
+        if (item.imageUrl.startsWith("http://") || item.imageUrl.startsWith("https://")) {
             return item.imageUrl;
         }
 
-        return `${ API_URL }${ item.imageUrl } `;
+        return `${API_URL}${item.imageUrl}`;
+    };
+    const getFixedContent = (content) => {
+        if (!content) return "";
+
+        return content
+            .replaceAll('src="/uploads/', `src="${API_URL}/uploads/`)
+            .replaceAll("src='/uploads/", `src='${API_URL}/uploads/`);
     };
 
     if (loading) {
@@ -201,7 +203,7 @@ function PostDetail() {
 
                             {featuredPosts.map((item) => (
                                 <Link
-                                    to={`/ post / ${ item.id } `}
+                                    to={`/post/${item.id}`}
                                     className="featured-post-item"
                                     key={item.id}
                                 >
@@ -271,9 +273,7 @@ function PostDetail() {
                             {post.content ? (
                                 <div
                                     className="blog-main-content"
-                                    dangerouslySetInnerHTML={{
-                                        __html: post.content
-                                    }}
+                                    dangerouslySetInnerHTML={{ __html: getFixedContent(post.content) }}
                                 />
                             ) : (
                                 <p>
@@ -325,7 +325,7 @@ function PostDetail() {
                                 className="related-news-card"
                                 key={item.id}
                             >
-                                <Link to={`/ post / ${ item.id } `}>
+                                <Link to={`/post/${item.id}`}>
                                     <img
                                         src={getPostImage(item)}
                                         alt={
@@ -355,7 +355,7 @@ function PostDetail() {
                                     </p>
 
                                     <Link
-                                        to={`/ post / ${ item.id } `}
+                                        to={`/post/${item.id}`}
                                         className="related-title"
                                     >
                                         {item.title}
@@ -368,7 +368,7 @@ function PostDetail() {
                                     </p>
 
                                     <Link
-                                        to={`/ post / ${ item.id } `}
+                                        to={`/post/${item.id}`}
                                         className="read-more-link"
                                     >
                                         Xem thêm →

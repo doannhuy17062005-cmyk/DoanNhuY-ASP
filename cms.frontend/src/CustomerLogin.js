@@ -8,96 +8,60 @@ function CustomerLogin() {
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
 
-    const handleLogin = async (e) => {
-        e.preventDefault();
-
-        if (
-            email.trim() === "" ||
-            password.trim() === ""
-        ) {
-            alert(
-                "Vui lòng nhập đầy đủ email và mật khẩu."
-            );
-            return;
-        }
+    const handleLogin = async (event) => {
+        event.preventDefault();
 
         try {
-            const response = await axiosClient.post(
+            const result = await axiosClient.post(
                 "/Customers/login",
                 {
-                    email: email.trim().toLowerCase(),
-                    password: password,
+                    email: email.trim(),
+                    password: password
                 }
             );
 
-            /*
-             * axiosClient có thể trả:
-             * - trực tiếp dữ liệu
-             * - hoặc response có thuộc tính data
-             */
-            const loginData =
-                response?.data ?? response;
-
             console.log(
                 "Dữ liệu API đăng nhập:",
-                loginData
+                result
             );
 
-            if (!loginData?.fullName) {
+            const customerData =
+                result.customer || result;
+
+            if (!customerData.fullName) {
                 console.error(
                     "API chưa trả fullName:",
-                    loginData
+                    result
                 );
 
                 alert(
                     "Đăng nhập thành công nhưng chưa nhận được tên khách hàng."
                 );
+
                 return;
             }
-
-            const customerData = {
-                customerId:
-                    loginData.customerId,
-                fullName:
-                    loginData.fullName,
-                email:
-                    loginData.email,
-                phone:
-                    loginData.phone,
-                address:
-                    loginData.address,
-            };
-
-            localStorage.removeItem(
-                "customer"
-            );
 
             localStorage.setItem(
                 "customer",
                 JSON.stringify(customerData)
             );
 
-            alert("Đăng nhập thành công!");
-
-            /*
-             * Tải lại trang để Header đọc
-             * thông tin khách hàng mới.
-             */
-            window.location.replace(
-                "/products"
+            alert(
+                `Đăng nhập thành công! Xin chào ${customerData.fullName}`
             );
+
+            window.location.href = "/";
         } catch (error) {
             console.error(
                 "Lỗi đăng nhập:",
                 error
             );
 
-            const errorMessage =
-                error?.response?.data?.message ||
-                error?.message ||
-                "Không thể kết nối đến máy chủ.";
+            const message =
+                error.response?.data?.message ||
+                "Email hoặc mật khẩu không đúng.";
 
-            alert(errorMessage);
+            alert(message);
         }
     };
 

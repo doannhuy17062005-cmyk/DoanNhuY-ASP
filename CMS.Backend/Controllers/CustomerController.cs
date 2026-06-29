@@ -64,7 +64,7 @@ namespace CMS.Backend.Controllers
         {
             var fullName = model.FullName?.Trim() ?? string.Empty;
             var email = model.Email?.Trim().ToLower() ?? string.Empty;
-            var password = model.Password?.Trim() ?? string.Empty;
+            var password = model.PasswordHash?.Trim() ?? string.Empty;
 
             if (string.IsNullOrWhiteSpace(fullName))
             {
@@ -85,7 +85,7 @@ namespace CMS.Backend.Controllers
             if (string.IsNullOrWhiteSpace(password))
             {
                 ModelState.AddModelError(
-                    nameof(model.Password),
+                    nameof(model.PasswordHash),
                     "Vui lòng nhập mật khẩu khách hàng."
                 );
             }
@@ -93,7 +93,7 @@ namespace CMS.Backend.Controllers
             if (!string.IsNullOrWhiteSpace(email))
             {
                 var emailExists = await _context.Customers
-                    .AnyAsync(customer => customer.Email == email);
+                    .AnyAsync(customer => customer.Email == email.ToLower() && customer.Id != model.Id); // THÊM ĐIỀU KIỆN NÀY VÀO
 
                 if (emailExists)
                 {
@@ -121,7 +121,7 @@ namespace CMS.Backend.Controllers
                 : model.Address.Trim();
 
             // Mã hóa mật khẩu
-            model.Password = BCrypt.Net.BCrypt.HashPassword(password);
+            model.PasswordHash = BCrypt.Net.BCrypt.HashPassword(password);
 
             _context.Customers.Add(model);
             await _context.SaveChangesAsync();
@@ -147,7 +147,7 @@ namespace CMS.Backend.Controllers
             }
 
             // Không hiển thị mật khẩu cũ
-            customer.Password = string.Empty;
+            customer.PasswordHash = string.Empty;
 
             return View(customer);
         }
@@ -159,7 +159,7 @@ namespace CMS.Backend.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(Customer model)
         {
-            ModelState.Remove(nameof(model.Password));
+            ModelState.Remove(nameof(model.PasswordHash));
 
             var fullName = model.FullName?.Trim() ?? string.Empty;
             var email = model.Email?.Trim().ToLower() ?? string.Empty;
@@ -219,11 +219,11 @@ namespace CMS.Backend.Controllers
                 : model.Address.Trim();
 
             // Chỉ đổi mật khẩu khi nhập mật khẩu mới
-            if (!string.IsNullOrWhiteSpace(model.Password))
+            if (!string.IsNullOrWhiteSpace(model.PasswordHash))
             {
-                customer.Password =
+                customer.PasswordHash =
                     BCrypt.Net.BCrypt.HashPassword(
-                        model.Password.Trim()
+                        model.PasswordHash.Trim()
                     );
             }
 

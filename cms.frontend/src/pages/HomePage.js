@@ -6,7 +6,10 @@ import BlogCategoryList from "../components/BlogCategoryList";
 import Footer from "../components/Footer";
 import Header from "../components/Header";
 import ProductCard from "../components/ProductCard";
-import ShopBanner from "../components/ShopBanner";
+import HeroBanner from "../components/HeroBanner";
+import LatestProducts from "../components/LatestProducts";
+import BestSellerProducts from "../components/BestSellerProducts";
+import CategoryMenu from "../components/CategoryMenu";
 
 const API_URL = "https://localhost:7192";
 
@@ -330,7 +333,11 @@ function HomePage() {
                 setSearchText={setSearchText}
             />
             <main className="main-wrapper">
-                <ShopBanner />
+                <HeroBanner />
+                <CategoryMenu />
+                <LatestProducts />
+                <BestSellerProducts />
+              
 
                 <section className="service-strip">
                     <div className="service-item">

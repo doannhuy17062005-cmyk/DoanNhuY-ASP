@@ -1,290 +1,194 @@
-﻿
-import { useEffect, useState } from "react";
+﻿import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import productService from "../services/productService";
-import priceRangeService from "../services/priceRangeService";
-import ShopBanner from "../components/ShopBanner";
+import HeroBanner from "../components/HeroBanner";
 import Footer from "../components/Footer";
 import Header from "../components/Header";
 import ProductCard from "../components/ProductCard";
 
-function ProductListPage({ title, type, API_URL }) {
+function ProductListPage({ title, type }) {
+    const [searchParams] = useSearchParams();
+
+    const keywordFromUrl = searchParams.get("keyword")?.trim() || "";
+    const categoryIdFromUrl = searchParams.get("categoryId") || "";
+
     const [products, setProducts] = useState([]);
-    const [priceRanges, setPriceRanges] = useState([]);
-    const [searchText, setSearchText] = useState("");
-    const [selectedPriceRange, setSelectedPriceRange] = useState("");
+    const [searchText, setSearchText] = useState(keywordFromUrl);
+    const [minPrice, setMinPrice] = useState("");
+    const [maxPrice, setMaxPrice] = useState("");
     const [loadingProducts, setLoadingProducts] = useState(true);
     const [currentPage, setCurrentPage] = useState(1);
 
     const productsPerPage = 8;
-    
+
+    const invalidPriceRange =
+        minPrice !== "" &&
+        maxPrice !== "" &&
+        Number(minPrice) > Number(maxPrice);
 
     useEffect(() => {
-        const loadData = async () => {
-            try {
-                setLoadingProducts(true);
-
-                const [productData, priceRangeData] = await Promise.all([
-                    productService.getAllProducts(),
-                    priceRangeService.getAll()
-                ]);
-
-                setProducts(
-                    Array.isArray(productData)
-                        ? productData
-                        : []
-                );
-
-                setPriceRanges(
-                    Array.isArray(priceRangeData)
-                        ? priceRangeData
-                        : []
-                );
-            } catch (error) {
-                console.error("Lỗi tải dữ liệu:", error);
-                setProducts([]);
-                setPriceRanges([]);
-            } finally {
-                setLoadingProducts(false);
-            }
-        };
-
-        loadData();
-    }, []);
+        setSearchText(keywordFromUrl);
+    }, [keywordFromUrl]);
 
     useEffect(() => {
-        setCurrentPage(1);
-    }, [type, searchText, selectedPriceRange]);
-
-    const filteredProducts = products.filter((item) => {
-        const keyword = searchText
-            .trim()
-            .toLowerCase();
-
-        const matchSearch = String(item.name || "")
-            .toLowerCase()
-            .includes(keyword);
-
-        const selectedRange = priceRanges.find(
-            (range) =>
-                String(range.id) ===
-                String(selectedPriceRange)
-        );
-
-        let matchPrice = true;
-
-        if (selectedRange) {
-            const productPrice = Number(
-                item.isSale === true &&
-                item.salePrice !== null &&
-                item.salePrice !== undefined
-                    ? item.salePrice
-                    : item.price || 0
-            );
-
-            const minPrice = Number(
-                selectedRange.minPrice || 0
-            );
-
-            const maxPrice =
-                selectedRange.maxPrice === null ||
-                selectedRange.maxPrice === undefined
-                    ? null
-                    : Number(selectedRange.maxPrice);
-
-            matchPrice =
-                productPrice >= minPrice &&
-                (
-                    maxPrice === null ||
-                    productPrice <= maxPrice
-                );
-        }
-
-        let matchType = true;
-
-        if (type === "hot") {
-            matchType = item.isHot === true;
-        }
-
-        if (type === "sale") {
-            matchType = item.isSale === true;
-        }
-
-        return (
-            matchSearch &&
-            matchPrice &&
-            matchType
-        );
-    });
-
-    const totalPages = Math.ceil(
-        filteredProducts.length / productsPerPage
-    );
-
-    const startIndex =
-        (currentPage - 1) * productsPerPage;
-
-    const currentProducts = filteredProducts.slice(
-        startIndex,
-        startIndex + productsPerPage
-    );
-
-    const changePage = (pageNumber) => {
-        if (
-            pageNumber < 1 ||
-            pageNumber > totalPages
-        ) {
+        if (invalidPriceRange) {
+            setProducts([]);
+            setLoadingProducts(false);
             return;
         }
 
-        setCurrentPage(pageNumber);
+        const timer = setTimeout(async () => {
+            try {
+                setLoadingProducts(true);
 
-        window.scrollTo({
-            top: 0,
-            behavior: "smooth"
-        });
+                const params = {
+                    keyword: searchText.trim() || undefined,
+                    categoryId: categoryIdFromUrl || undefined,
+                    type: type === "all" ? undefined : type,
+                    minPrice: minPrice !== "" ? Number(minPrice) : undefined,
+                    maxPrice: maxPrice !== "" ? Number(maxPrice) : undefined
+                };
+
+                const productData = await productService.filterProducts(params);
+
+                setProducts(Array.isArray(productData) ? productData : []);
+                setCurrentPage(1);
+            } catch (error) {
+                console.error("Lỗi lọc sản phẩm:", error);
+                setProducts([]);
+            } finally {
+                setLoadingProducts(false);
+            }
+        }, 400);
+
+        return () => clearTimeout(timer);
+    }, [searchText, categoryIdFromUrl, type, minPrice, maxPrice, invalidPriceRange]);
+
+    const totalPages = Math.ceil(products.length / productsPerPage);
+    const startIndex = (currentPage - 1) * productsPerPage;
+    const currentProducts = products.slice(startIndex, startIndex + productsPerPage);
+
+    const changePage = (pageNumber) => {
+        if (pageNumber < 1 || pageNumber > totalPages) return;
+
+        setCurrentPage(pageNumber);
+        window.scrollTo({ top: 0, behavior: "smooth" });
     };
 
-return (
-    <div className="home-page">
-        <Header />
-        <ShopBanner />
+    const clearFilters = () => {
+        setSearchText("");
+        setMinPrice("");
+        setMaxPrice("");
+        setCurrentPage(1);
+    };
 
-        <main
-            className="product-list-page"
-            id="product-list"
-        >
-            <h2>{title}</h2>
+    const pageTitle = keywordFromUrl
+        ? `Kết quả tìm kiếm: "${keywordFromUrl}"`
+        : categoryIdFromUrl
+            ? "Sản phẩm theo danh mục"
+            : title;
 
-            <div className="product-filter-bar">
-                <input
-                    type="text"
-                    placeholder="Tìm kiếm sản phẩm..."
-                    value={searchText}
-                    onChange={(event) => {
-                        setSearchText(
-                            event.target.value
-                        );
+    return (
+        <div className="home-page">
+            <Header />
+            <HeroBanner />
 
-                        setCurrentPage(1);
-                    }}
-                />
+            <main className="product-list-page" id="product-list">
+                <h2>{pageTitle}</h2>
 
-                <select
-                    value={selectedPriceRange}
-                    onChange={(event) => {
-                        setSelectedPriceRange(
-                            event.target.value
-                        );
+                <div className="product-filter-bar">
+                    <input
+                        type="text"
+                        placeholder="Tìm kiếm sản phẩm..."
+                        value={searchText}
+                        onChange={(event) => setSearchText(event.target.value)}
+                    />
 
-                        setCurrentPage(1);
-                    }}
-                >
-                    <option value="">
-                        Tất cả khoảng giá
-                    </option>
+                    <div className="price-input-group">
+                        <div className="price-input-box">
+                            <label>Đơn giá Min</label>
+                            <input
+                                type="number"
+                                min="0"
+                                step="1000"
+                                value={minPrice}
+                                placeholder="Từ giá"
+                                onChange={(event) => setMinPrice(event.target.value)}
+                            />
+                        </div>
 
-                    {priceRanges.map((range) => (
-                        <option
-                            key={range.id}
-                            value={range.id}
-                        >
-                            {range.name}
-                        </option>
-                    ))}
-                </select>
+                        <span className="price-separator">—</span>
 
-                <button
-                    type="button"
-                    onClick={() => {
-                        setSearchText("");
-                        setSelectedPriceRange("");
-                        setCurrentPage(1);
-                    }}
-                >
-                    Xóa bộ lọc
-                </button>
-            </div>
+                        <div className="price-input-box">
+                            <label>Đơn giá Max</label>
+                            <input
+                                type="number"
+                                min="0"
+                                step="1000"
+                                value={maxPrice}
+                                placeholder="Đến giá"
+                                onChange={(event) => setMaxPrice(event.target.value)}
+                            />
+                        </div>
+                    </div>
 
-            <div className="product-grid">
-                {loadingProducts ? (
-                    <p>Đang tải sản phẩm...</p>
-                ) : currentProducts.length > 0 ? (
-                    currentProducts.map((product) => (
-                        <ProductCard
-                            key={product.id}
-                            product={product}
-                        />
-                    ))
-                ) : (
-                    <p className="empty-product-text">
-                        Không tìm thấy sản phẩm nào.
+                    <button type="button" onClick={clearFilters}>Xóa bộ lọc</button>
+                </div>
+
+                {invalidPriceRange && (
+                    <p className="price-filter-error">
+                        Đơn giá Min không được lớn hơn Đơn giá Max.
                     </p>
                 )}
-            </div>
 
-            {!loadingProducts &&
-                totalPages > 1 && (
+                <div className="product-grid">
+                    {loadingProducts ? (
+                        <p>Đang tải sản phẩm...</p>
+                    ) : currentProducts.length > 0 ? (
+                        currentProducts.map((product) => (
+                            <ProductCard key={product.id} product={product} />
+                        ))
+                    ) : (
+                                <div className="empty-product-state">
+                                    <img
+                                        src="https://localhost:7192/img/no-product-found.png"
+                                        alt="Không tìm thấy sản phẩm"
+                                        className="empty-product-image"
+                                    />
+                                    <p className="empty-product-text">
+                                        Không tìm thấy sản phẩm nào phù hợp với tiêu chí của bạn
+                                    </p>
+                                </div>
+                    )}
+                </div>
+
+                {!loadingProducts && totalPages > 1 && (
                     <div className="pagination">
-                        <button
-                            type="button"
-                            disabled={
-                                currentPage === 1
-                            }
-                            onClick={() =>
-                                changePage(
-                                    currentPage - 1
-                                )
-                            }
-                        >
+                        <button type="button" disabled={currentPage === 1} onClick={() => changePage(currentPage - 1)}>
                             ← Trước
                         </button>
 
-                        {Array.from(
-                            {
-                                length: totalPages
-                            },
-                            (_, index) =>
-                                index + 1
-                        ).map((pageNumber) => (
+                        {Array.from({ length: totalPages }, (_, index) => index + 1).map((pageNumber) => (
                             <button
                                 type="button"
                                 key={pageNumber}
-                                className={
-                                    currentPage ===
-                                    pageNumber
-                                        ? "active"
-                                        : ""
-                                }
-                                onClick={() =>
-                                    changePage(
-                                        pageNumber
-                                    )
-                                }
+                                className={currentPage === pageNumber ? "active" : ""}
+                                onClick={() => changePage(pageNumber)}
                             >
                                 {pageNumber}
                             </button>
                         ))}
 
-                        <button
-                            type="button"
-                            disabled={
-                                currentPage ===
-                                totalPages
-                            }
-                            onClick={() =>
-                                changePage(
-                                    currentPage + 1
-                                )
-                            }
-                        >
+                        <button type="button" disabled={currentPage === totalPages} onClick={() => changePage(currentPage + 1)}>
                             Sau →
                         </button>
                     </div>
                 )}
-        </main>
-        <Footer />
-    </div>
-);
+            </main>
+
+            <Footer />
+        </div>
+    );
 }
 
 export default ProductListPage;

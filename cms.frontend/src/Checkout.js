@@ -166,12 +166,10 @@ function Checkout() {
                 );
             }
 
-            alert("Đặt hàng thành công!");
-
-            localStorage.removeItem(
-                "checkoutCart"
+            alert(
+                result.message ||
+                "Đặt hàng thành công! Thông tin đơn hàng đã được gửi đến email của bạn."
             );
-
             localStorage.removeItem("cart");
 
             navigate("/");

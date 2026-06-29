@@ -1,38 +1,75 @@
-﻿@model CMS.Data.Entities.CategoryProduct
+﻿
+@model CMS.Data.Entities.CategoryProduct
 
 @{
     Layout = "_LayoutAdmin";
     ViewData["Title"] = "Sửa danh mục sản phẩm";
 }
 
+<style>
+    .ck-editor {
+        width: 100%;
+    }
+
+    .ck-editor__editable {
+        min-height: 220px;
+    }
+</style>
+
 <div class="container mt-4">
     <h5>Sửa danh mục sản phẩm</h5>
     <hr />
 
-    <h2 class="text-success fw-bold text-uppercase mb-4 text-center">
-        Sửa danh mục sản phẩm
-    </h2>
+    <h2 class="text-success fw-bold text-uppercase mb-4 text-center">Sửa danh mục sản phẩm</h2>
 
     <div class="card shadow-sm border-0 rounded-3">
         <div class="card-body">
-            <form asp-action="Edit" method="post">
+            <form asp-action="Edit" method="post" enctype="multipart/form-data">
+                @Html.AntiForgeryToken()
+
                 <input type="hidden" asp-for="Id" />
 
+                <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
                 <div class="mb-3">
-                    <label class="form-label fw-bold">Tên danh mục</label>
+                    <label asp-for="Name" class="form-label fw-bold">Tên danh mục</label>
                     <input asp-for="Name" class="form-control" />
                     <span asp-validation-for="Name" class="text-danger"></span>
                 </div>
 
                 <div class="mb-3">
-                    <label class="form-label fw-bold">Mô tả</label>
-                    <textarea asp-for="Description" class="form-control" rows="4"></textarea>
+                    <label asp-for="Description" class="form-label fw-bold">Mô tả</label>
+                    <textarea asp-for="Description" id="categoryDescription" class="form-control"></textarea>
                     <span asp-validation-for="Description" class="text-danger"></span>
                 </div>
 
-                <div class="d-flex gap-2">
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Ảnh đại diện hiện tại</label>
+
+                    <div class="mb-3">
+                        @if (!string.IsNullOrWhiteSpace(Model.ImageUrl))
+                        {
+                            <img src="@Model.ImageUrl"
+                                 alt="@Model.Name"
+                                 style="width:180px;height:180px;object-fit:cover;border-radius:18px;border:2px solid #dee2e6;"
+                                 onerror="this.onerror=null;this.src='/img/default-product.jpg';" />
+                        }
+                        else
+                        {
+                            <img src="/img/default-product.jpg"
+                                 alt="Chưa có ảnh"
+                                 style="width:180px;height:180px;object-fit:cover;border-radius:18px;border:2px solid #dee2e6;" />
+                        }
+                    </div>
+
+                    <label class="form-label fw-bold">Chọn ảnh đại diện mới</label>
+                    <input type="file" name="uploadImage" class="form-control" accept=".jpg,.jpeg,.png,.webp" />
+                    <small class="text-muted">Không chọn ảnh mới thì hệ thống giữ nguyên ảnh hiện tại. Ảnh tối đa 5MB.</small>
+                </div>
+
+                <div class="d-flex gap-2 mt-4">
                     <button type="submit" class="btn btn-success">
-                        Cập nhật
+                        <i class="bi bi-check-circle"></i> Cập nhật
                     </button>
 
                     <a asp-action="Index" class="btn btn-secondary">
@@ -43,3 +80,23 @@
         </div>
     </div>
 </div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+
+    <script src="https://cdn.ckeditor.com/ckeditor5/41.3.0/classic/ckeditor.js"></script>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const editorElement = document.getElementById("categoryDescription");
+
+            if (!editorElement || typeof ClassicEditor === "undefined") return;
+
+            ClassicEditor.create(editorElement, {
+                toolbar: ["heading", "|", "bold", "italic", "link", "|", "bulletedList", "numberedList", "blockQuote", "|", "undo", "redo"]
+            }).catch(error => console.error("Lỗi khởi tạo CKEditor:", error));
+        });
+    </script>
+}

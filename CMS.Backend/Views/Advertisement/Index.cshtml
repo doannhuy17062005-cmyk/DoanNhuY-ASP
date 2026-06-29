@@ -1,0 +1,153 @@
+﻿@model IEnumerable<CMS.Data.Entities.Advertisement>
+
+@{
+    Layout = "_LayoutAdmin";
+    ViewData["Title"] = "Quản lý banner";
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold text-success mb-1">
+                QUẢN LÝ BANNER
+            </h2>
+
+            <p class="text-muted mb-0">
+                Quản lý banner hiển thị tại trang chủ.
+            </p>
+        </div>
+
+        <a asp-action="Create"
+           class="btn btn-success">
+            Thêm banner mới
+        </a>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success">
+            @TempData["Success"]
+        </div>
+    }
+
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover align-middle">
+            <thead class="table-dark">
+                <tr>
+                    <th>ID</th>
+                    <th>Ảnh</th>
+                    <th>Tiêu đề</th>
+                    <th>Nút</th>
+                    <th>Thứ tự</th>
+                    <th>Trạng thái</th>
+                    <th>Thời gian</th>
+                    <th style="width:180px;">Thao tác</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td>@item.Id</td>
+
+                        <td>
+                            @if (!string.IsNullOrWhiteSpace(item.ImageUrl))
+                            {
+                                <img src="@item.ImageUrl"
+                                     alt="@item.Title"
+                                     style="width:120px;
+                                                    height:70px;
+                                                    object-fit:cover;
+                                                    border-radius:8px;" />
+                            }
+                            else
+                            {
+                                <span class="text-muted">
+                                    Chưa có ảnh
+                                </span>
+                            }
+                        </td>
+
+                        <td>
+                            <strong>@item.Title</strong>
+
+                            <div class="text-muted small">
+                                @item.Description
+                            </div>
+                        </td>
+
+                        <td>
+                            @item.ButtonText
+                        </td>
+
+                        <td>
+                            @item.SortOrder
+                        </td>
+
+                        <td>
+                            @if (item.IsActive)
+                            {
+                                <span class="badge bg-success">
+                                    Đang hiển thị
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary">
+                                    Đã tắt
+                                </span>
+                            }
+                    </td>
+
+                    <td>
+                        <div>
+                            Bắt đầu:
+                            @(item.StartDate?.ToString("dd/MM/yyyy")
+                                                        ?? "Không giới hạn")
+                            </div>
+
+                            <div>
+                                Kết thúc:
+                                @(item.EndDate?.ToString("dd/MM/yyyy")
+                                                            ?? "Không giới hạn")
+                            </div>
+                        </td>
+
+                        <td>
+                            <a asp-action="Edit"
+                               asp-route-id="@item.Id"
+                               class="btn btn-warning btn-sm">
+                                Sửa
+                            </a>
+
+                            <form asp-action="Delete"
+                                  asp-route-id="@item.Id"
+                                  method="post"
+                                  class="d-inline"
+                                  onsubmit="return confirm('Bạn có chắc muốn xóa banner này?');">
+
+                                @Html.AntiForgeryToken()
+
+                                <button type="submit"
+                                        class="btn btn-danger btn-sm">
+                                    Xóa
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="8"
+                            class="text-center text-muted py-4">
+                            Chưa có banner nào.
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

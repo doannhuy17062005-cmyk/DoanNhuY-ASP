@@ -1,5 +1,4 @@
-﻿
-using CMS.Data;
+﻿using CMS.Data;
 using CMS.Data.Entities;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -13,16 +12,13 @@ namespace CMS.Backend.Controllers
     {
         private readonly ApplicationDbContext _context;
 
-        public CustomersController(
-            ApplicationDbContext context
-        )
+        public CustomersController(ApplicationDbContext context)
         {
             _context = context;
         }
 
         // =========================
         // ADMIN: DANH SÁCH KHÁCH HÀNG
-        // GET: api/Customers
         // =========================
         [Authorize(Roles = "Admin")]
         [HttpGet]
@@ -45,7 +41,6 @@ namespace CMS.Backend.Controllers
 
         // =========================
         // ADMIN: CHI TIẾT KHÁCH HÀNG
-        // GET: api/Customers/5
         // =========================
         [Authorize(Roles = "Admin")]
         [HttpGet("{id}")]
@@ -65,10 +60,7 @@ namespace CMS.Backend.Controllers
 
             if (customer == null)
             {
-                return NotFound(new
-                {
-                    message = "Không tìm thấy khách hàng"
-                });
+                return NotFound(new { message = "Không tìm thấy khách hàng" });
             }
 
             return Ok(customer);
@@ -76,13 +68,12 @@ namespace CMS.Backend.Controllers
 
         // =========================
         // KHÁCH HÀNG ĐĂNG KÝ
-        // POST: api/Customers/register
         // =========================
         [AllowAnonymous]
         [HttpPost("register")]
         public async Task<IActionResult> Register(
-            [FromBody] CustomerRegisterDto model
-        )
+    [FromBody] CustomerRegisterDto model
+)
         {
             if (model == null)
             {
@@ -108,14 +99,6 @@ namespace CMS.Backend.Controllers
                 });
             }
 
-            if (string.IsNullOrWhiteSpace(model.Phone))
-            {
-                return BadRequest(new
-                {
-                    message = "Vui lòng nhập số điện thoại"
-                });
-            }
-
             if (string.IsNullOrWhiteSpace(model.Password))
             {
                 return BadRequest(new
@@ -124,9 +107,7 @@ namespace CMS.Backend.Controllers
                 });
             }
 
-            string email = model.Email
-                .Trim()
-                .ToLower();
+            string email = model.Email.Trim().ToLower();
 
             bool emailExists = await _context.Customers
                 .AnyAsync(c => c.Email == email);
@@ -143,13 +124,13 @@ namespace CMS.Backend.Controllers
             {
                 FullName = model.FullName.Trim(),
                 Email = email,
-                Phone = model.Phone.Trim(),
+                Phone = model.Phone?.Trim(),
                 Address = model.Address?.Trim(),
 
-                // Mã hóa mật khẩu trước khi lưu
-                Password = BCrypt.Net.BCrypt.HashPassword(
-                    model.Password.Trim()
-                )
+                PasswordHash =
+                    BCrypt.Net.BCrypt.HashPassword(
+                        model.Password
+                    )
             };
 
             _context.Customers.Add(customer);
@@ -158,302 +139,145 @@ namespace CMS.Backend.Controllers
             return Ok(new
             {
                 message = "Đăng ký thành công!",
-                customerId = customer.Id,
-                fullName = customer.FullName,
-                email = customer.Email,
-                phone = customer.Phone,
-                address = customer.Address
+                customerId = customer.Id
             });
         }
 
         // =========================
         // KHÁCH HÀNG ĐĂNG NHẬP
-        // POST: api/Customers/login
         // =========================
         [AllowAnonymous]
         [HttpPost("login")]
         public async Task<IActionResult> Login(
-            [FromBody] CustomerLoginDto request
-        )
+      [FromBody] CustomerLoginDto model
+  )
         {
-            if (request == null ||
-                string.IsNullOrWhiteSpace(request.Email) ||
-                string.IsNullOrWhiteSpace(request.Password))
+            if (
+                model == null ||
+                string.IsNullOrWhiteSpace(model.Email) ||
+                string.IsNullOrWhiteSpace(model.Password)
+            )
             {
                 return BadRequest(new
                 {
-                    message =
-                        "Vui lòng nhập email và mật khẩu"
+                    message = "Vui lòng nhập email và mật khẩu"
                 });
             }
 
-            string emailInput = request.Email
-                .Trim()
-                .ToLower();
-            var customer = await _context.Customers
-                .FirstOrDefaultAsync(
-                    c => c.Email == emailInput
-                );
+            string email =
+                model.Email.Trim().ToLower();
+
+            var customer =
+                await _context.Customers
+                    .FirstOrDefaultAsync(c =>
+                        c.Email == email
+                    );
 
             if (customer == null)
             {
-                return BadRequest(new
+                return Unauthorized(new
                 {
-                    message =
-                        "Email hoặc mật khẩu không đúng"
+                    message = "Email hoặc mật khẩu không đúng"
                 });
             }
 
-            bool isPasswordValid;
+            bool passwordValid = false;
 
             try
             {
-                isPasswordValid =
+                passwordValid =
                     BCrypt.Net.BCrypt.Verify(
-                        request.Password,
-                        customer.Password
+                        model.Password,
+                        customer.PasswordHash
                     );
             }
             catch
             {
-                isPasswordValid = false;
+                passwordValid = false;
             }
 
-            if (!isPasswordValid)
+            if (!passwordValid)
             {
-                return BadRequest(new
+                return Unauthorized(new
                 {
-                    message =
-                        "Email hoặc mật khẩu không đúng"
+                    message = "Email hoặc mật khẩu không đúng"
                 });
             }
 
-            // Quan trọng: trả fullName về React
             return Ok(new
             {
-                message = "Đăng nhập thành công!",
-                customerId = customer.Id,
-                fullName = customer.FullName,
-                email = customer.Email,
-                phone = customer.Phone,
-                address = customer.Address
-            });
-        }
+                message = "Đăng nhập thành công",
 
-        // =========================
-        // KHÁCH HÀNG ĐĂNG XUẤT
-        // POST: api/Customers/logout
-        // =========================
-        [AllowAnonymous]
-        [HttpPost("logout")]
-        public IActionResult Logout()
-        {
-            return Ok(new
-            {
-                message = "Đăng xuất thành công!"
+                customer = new
+                {
+                    id = customer.Id,
+                    fullName = customer.FullName,
+                    email = customer.Email,
+                    phone = customer.Phone,
+                    address = customer.Address
+                }
             });
         }
 
         // =========================
         // ADMIN: THÊM KHÁCH HÀNG
-        // POST: api/Customers
         // =========================
         [Authorize(Roles = "Admin")]
         [HttpPost]
-        public async Task<IActionResult> Create(
-            [FromBody] Customer model
-        )
+        public async Task<IActionResult> Create([FromBody] Customer model)
         {
-            if (!ModelState.IsValid)
-            {
-                return BadRequest(ModelState);
-            }
+            if (string.IsNullOrWhiteSpace(model.PasswordHash)) return BadRequest(new { message = "Mật khẩu không được để trống" });
 
-            if (string.IsNullOrWhiteSpace(model.Email))
-            {
-                return BadRequest(new
-                {
-                    message = "Vui lòng nhập email."
-                });
-            }
-
-            if (string.IsNullOrWhiteSpace(model.Password))
-            {
-                return BadRequest(new
-                {
-                    message = "Vui lòng nhập mật khẩu."
-                });
-            }
-
-            model.Email = model.Email
-                .Trim()
-                .ToLower();
-
-            bool emailExists = await _context.Customers
-                .AnyAsync(c => c.Email == model.Email);
-
-            if (emailExists)
-            {
-                return BadRequest(new
-                {
-                    message =
-                        "Email khách hàng đã tồn tại."
-                });
-            }
-            model.FullName =
-                model.FullName?.Trim() ?? string.Empty;
-
-            model.Phone =
-                model.Phone?.Trim() ?? string.Empty;
-
-            model.Address =
-                model.Address?.Trim() ?? string.Empty;
-
-            model.Password =
-                BCrypt.Net.BCrypt.HashPassword(
-                    model.Password.Trim()
-                );
+            model.Email = model.Email.Trim().ToLower();
+            model.PasswordHash =
+                 BCrypt.Net.BCrypt.HashPassword(
+                     model.PasswordHash
+                 );
 
             _context.Customers.Add(model);
             await _context.SaveChangesAsync();
-
-            return CreatedAtAction(
-                nameof(GetDetail),
-                new { id = model.Id },
-                new
-                {
-                    model.Id,
-                    model.FullName,
-                    model.Email,
-                    model.Phone,
-                    model.Address
-                }
-            );
+            return Ok(model);
         }
 
         // =========================
         // ADMIN: CẬP NHẬT KHÁCH HÀNG
-        // PUT: api/Customers/5
         // =========================
         [Authorize(Roles = "Admin")]
         [HttpPut("{id}")]
-        public async Task<IActionResult> Update(
-            int id,
-            [FromBody] Customer model
-        )
+        public async Task<IActionResult> Update(int id, [FromBody] Customer model)
         {
-            if (id != model.Id)
+            var customer = await _context.Customers.FindAsync(id);
+            if (customer == null) return NotFound();
+
+            customer.FullName = model.FullName?.Trim() ?? customer.FullName;
+            customer.Email = model.Email?.Trim().ToLower() ?? customer.Email;
+
+            if (!string.IsNullOrWhiteSpace(model.PasswordHash))
             {
-                return BadRequest(new
-                {
-                    message = "ID không khớp"
-                });
-            }
-
-            if (!ModelState.IsValid)
-            {
-                return BadRequest(ModelState);
-            }
-
-            var customer = await _context.Customers
-                .FindAsync(id);
-
-            if (customer == null)
-            {
-                return NotFound(new
-                {
-                    message =
-                        "Không tìm thấy khách hàng"
-                });
-            }
-
-            string newEmail =
-                model.Email?.Trim().ToLower()
-                ?? string.Empty;
-
-            if (string.IsNullOrWhiteSpace(newEmail))
-            {
-                return BadRequest(new
-                {
-                    message = "Vui lòng nhập email."
-                });
-            }
-
-            bool emailExists = await _context.Customers
-                .AnyAsync(c =>
-                    c.Id != id &&
-                    c.Email == newEmail
-                );
-
-            if (emailExists)
-            {
-                return BadRequest(new
-                {
-                    message =
-                        "Email khách hàng đã tồn tại."
-                });
-            }
-            customer.FullName =
-                model.FullName?.Trim() ?? string.Empty;
-
-            customer.Email = newEmail;
-
-            customer.Phone =
-                model.Phone?.Trim() ?? string.Empty;
-
-            customer.Address =
-                model.Address?.Trim() ?? string.Empty;
-
-            // Chỉ cập nhật khi Admin nhập mật khẩu mới
-            if (!string.IsNullOrWhiteSpace(model.Password))
-            {
-                customer.Password =
+                customer.PasswordHash =
                     BCrypt.Net.BCrypt.HashPassword(
-                        model.Password.Trim()
+                        model.PasswordHash
                     );
             }
 
             await _context.SaveChangesAsync();
-
-            return Ok(new
-            {
-                customer.Id,
-                customer.FullName,
-                customer.Email,
-                customer.Phone,
-                customer.Address
-            });
+            return Ok(customer);
         }
-
         // =========================
         // ADMIN: XÓA KHÁCH HÀNG
-        // DELETE: api/Customers/5
         // =========================
         [Authorize(Roles = "Admin")]
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(int id)
         {
-            var customer = await _context.Customers
-                .FindAsync(id);
+            var customer =
+                await _context.Customers.FindAsync(id);
 
             if (customer == null)
             {
                 return NotFound(new
                 {
-                    message =
-                        "Không tìm thấy khách hàng"
-                });
-            }
-
-            bool hasOrders = await _context.Orders
-                .AnyAsync(o => o.CustomerId == id);
-
-            if (hasOrders)
-            {
-                return BadRequest(new
-                {
-                    message =
-                        "Không thể xóa khách hàng đã có đơn hàng."
+                    message = "Không tìm thấy khách hàng"
                 });
             }
 
@@ -462,30 +286,28 @@ namespace CMS.Backend.Controllers
 
             return Ok(new
             {
-                message =
-                    "Xóa khách hàng thành công"
+                message = "Xóa khách hàng thành công"
             });
         }
-    }
 
-    public class CustomerRegisterDto
-    {
-        public string? FullName { get; set; }
+        public class CustomerRegisterDto
+        {
+            public string FullName { get; set; } = string.Empty;
 
-        public string? Email { get; set; }
+            public string Email { get; set; } = string.Empty;
 
-        public string? Phone { get; set; }
+            public string Password { get; set; } = string.Empty;
 
-        public string? Address { get; set; }
+            public string? Phone { get; set; }
 
-        public string? Password { get; set; }
-    }
+            public string? Address { get; set; }
+        }
 
-    public class CustomerLoginDto
-    {
-        public string? Email { get; set; }
+        public class CustomerLoginDto
+        {
+            public string Email { get; set; } = string.Empty;
 
-        public string? Password { get; set; }
+            public string Password { get; set; } = string.Empty;
+        }
     }
 }
-

@@ -46,8 +46,13 @@ namespace CMS.Backend.Controllers
         [ValidateAntiForgeryToken]
         public IActionResult Create(User model)
         {
-            model.Username = model.Username?.Trim() ?? string.Empty;
-            model.FullName = model.FullName?.Trim() ?? string.Empty;
+            model.Username =
+                model.Username?.Trim() ??
+                string.Empty;
+
+            model.FullName =
+                model.FullName?.Trim() ??
+                string.Empty;
 
             if (string.IsNullOrWhiteSpace(model.Username))
             {
@@ -65,9 +70,10 @@ namespace CMS.Backend.Controllers
                 );
             }
 
-            bool usernameExists = _context.Users.Any(user =>
-                user.Username == model.Username
-            );
+            bool usernameExists =
+                _context.Users.Any(user =>
+                    user.Username == model.Username
+                );
 
             if (usernameExists)
             {
@@ -82,9 +88,8 @@ namespace CMS.Backend.Controllers
                 return View(model);
             }
 
-            // Mã hóa mật khẩu bằng BCrypt
             model.PasswordHash =
-                global::BCrypt.Net.BCrypt.HashPassword(
+                BCrypt.Net.BCrypt.HashPassword(
                     model.PasswordHash
                 );
 
@@ -98,6 +103,7 @@ namespace CMS.Backend.Controllers
         }
 
         // Hiển thị form sửa thành viên
+        // Hiển thị trang sửa thành viên
         [HttpGet]
         public IActionResult Edit(int id)
         {
@@ -111,28 +117,34 @@ namespace CMS.Backend.Controllers
             return View(user);
         }
 
-        // Xử lý sửa thành viên
+        // Xử lý cập nhật thành viên
         [HttpPost]
         [ValidateAntiForgeryToken]
         public IActionResult Edit(
+            int id,
             User model,
-            string? NewPassword
+            string? newPassword
         )
         {
-            ModelState.Remove(nameof(model.PasswordHash));
+            if (id != model.Id)
+            {
+                return BadRequest();
+            }
 
-            var existingUser = _context.Users
-                .FirstOrDefault(user => user.Id == model.Id);
+            var user = _context.Users.Find(id);
 
-            if (existingUser == null)
+            if (user == null)
             {
                 return NotFound();
             }
 
-            string username =
+            model.Username =
                 model.Username?.Trim() ?? string.Empty;
 
-            if (string.IsNullOrWhiteSpace(username))
+            model.FullName =
+                model.FullName?.Trim() ?? string.Empty;
+
+            if (string.IsNullOrWhiteSpace(model.Username))
             {
                 ModelState.AddModelError(
                     nameof(model.Username),
@@ -140,38 +152,38 @@ namespace CMS.Backend.Controllers
                 );
             }
 
-           
-            bool usernameExists = _context.Users.Any(user =>
-                user.Id != model.Id &&
-                user.Username == username
-            );
+            bool usernameExists =
+                _context.Users.Any(u =>
+                    u.Username == model.Username &&
+                    u.Id != id
+                );
 
             if (usernameExists)
             {
                 ModelState.AddModelError(
                     nameof(model.Username),
-                    "Tên đăng nhập đã được sử dụng."
+                    "Tên đăng nhập này đã tồn tại."
                 );
             }
 
+            // Không kiểm tra PasswordHash cũ trong form Edit
+            ModelState.Remove(nameof(model.PasswordHash));
 
             if (!ModelState.IsValid)
             {
                 return View(model);
             }
 
-            existingUser.Username = username;
-            existingUser.FullName =
-                model.FullName?.Trim() ?? string.Empty;
+            user.Username = model.Username;
+            user.FullName = model.FullName;
+            user.Role = model.Role;
 
-            existingUser.Role = model.Role;
-
-            // Chỉ đổi mật khẩu khi Admin nhập mật khẩu mới
-            if (!string.IsNullOrWhiteSpace(NewPassword))
+            // Chỉ đổi mật khẩu khi người dùng nhập mật khẩu mới
+            if (!string.IsNullOrWhiteSpace(newPassword))
             {
-                existingUser.PasswordHash =
-                    global::BCrypt.Net.BCrypt.HashPassword(
-                        NewPassword
+                user.PasswordHash =
+                    BCrypt.Net.BCrypt.HashPassword(
+                        newPassword
                     );
             }
 
@@ -182,9 +194,9 @@ namespace CMS.Backend.Controllers
 
             return RedirectToAction(nameof(Index));
         }
-
         // Xóa thành viên
-        [HttpGet]
+        [HttpPost]
+        [ValidateAntiForgeryToken]
         public IActionResult Delete(int id)
         {
             var user = _context.Users.Find(id);

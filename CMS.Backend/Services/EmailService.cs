@@ -1,8 +1,7 @@
-﻿using CMS.Backend.Models;
-using MailKit.Net.Smtp;
-using MailKit.Security;
+﻿using System.Net;
+using System.Net.Mail;
+using CMS.Backend.Models;
 using Microsoft.Extensions.Options;
-using MimeKit;
 
 namespace CMS.Backend.Services
 {
@@ -18,47 +17,44 @@ namespace CMS.Backend.Services
         }
 
         public async Task SendEmailAsync(
-            string receiverEmail,
+            string toEmail,
             string subject,
-            string htmlContent
+            string htmlBody
         )
         {
-            var email = new MimeMessage();
+            using var smtpClient =
+                new SmtpClient(
+                    _settings.SmtpServer,
+                    _settings.SmtpPort
+                );
 
-            email.From.Add(
-                new MailboxAddress(
-                    _settings.SenderName,
-                    _settings.SenderEmail
-                )
+            smtpClient.EnableSsl = true;
+            smtpClient.UseDefaultCredentials = false;
+
+            smtpClient.Credentials =
+                new NetworkCredential(
+                    _settings.Username,
+                    _settings.Password
+                );
+
+            using var mailMessage =
+                new MailMessage
+                {
+                    From = new MailAddress(
+                        _settings.SenderEmail,
+                        _settings.SenderName
+                    ),
+
+                    Subject = subject,
+                    Body = htmlBody,
+                    IsBodyHtml = true
+                };
+
+            mailMessage.To.Add(toEmail);
+
+            await smtpClient.SendMailAsync(
+                mailMessage
             );
-
-            email.To.Add(
-                MailboxAddress.Parse(receiverEmail)
-            );
-
-            email.Subject = subject;
-
-            email.Body = new TextPart("html")
-            {
-                Text = htmlContent
-            };
-
-            using var smtpClient = new SmtpClient();
-
-            await smtpClient.ConnectAsync(
-                _settings.Host,
-                _settings.Port,
-                SecureSocketOptions.StartTls
-            );
-
-            await smtpClient.AuthenticateAsync(
-                _settings.Username,
-                _settings.Password
-            );
-
-            await smtpClient.SendAsync(email);
-
-            await smtpClient.DisconnectAsync(true);
         }
     }
 }

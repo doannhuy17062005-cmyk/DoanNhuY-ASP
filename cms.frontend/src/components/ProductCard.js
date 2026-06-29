@@ -1,4 +1,8 @@
-﻿import { Link, useNavigate } from "react-router-dom";
+﻿import {
+    Link,
+    useNavigate,
+} from "react-router-dom";
+
 import API_URL from "../config";
 
 function ProductCard({ product }) {
@@ -10,10 +14,14 @@ function ProductCard({ product }) {
             product.salePrice !== null &&
             product.salePrice !== undefined
         ) {
-            return Number(product.salePrice);
+            return Number(
+                product.salePrice
+            );
         }
 
-        return Number(product.price || 0);
+        return Number(
+            product.price || 0
+        );
     };
 
     const getProductImage = () => {
@@ -22,8 +30,12 @@ function ProductCard({ product }) {
         }
 
         if (
-            product.imageUrl.startsWith("http://") ||
-            product.imageUrl.startsWith("https://")
+            product.imageUrl.startsWith(
+                "http://"
+            ) ||
+            product.imageUrl.startsWith(
+                "https://"
+            )
         ) {
             return product.imageUrl;
         }
@@ -34,23 +46,34 @@ function ProductCard({ product }) {
     const handleBuyNow = () => {
         try {
             const cart =
-                JSON.parse(localStorage.getItem("cart")) || [];
+                JSON.parse(
+                    localStorage.getItem(
+                        "cart"
+                    )
+                ) || [];
 
-            const existingProduct = cart.find(
-                (item) =>
-                    Number(item.id) === Number(product.id)
-            );
+            const existingProduct =
+                cart.find(
+                    (item) =>
+                        Number(item.id) ===
+                        Number(product.id)
+                );
 
             if (existingProduct) {
                 existingProduct.quantity =
-                    Number(existingProduct.quantity || 0) + 1;
+                    Number(
+                        existingProduct.quantity ||
+                        0
+                    ) + 1;
             } else {
                 cart.push({
                     id: product.id,
                     name: product.name,
-                    price: getProductPrice(),
-                    imageUrl: product.imageUrl,
-                    quantity: 1
+                    price:
+                        getProductPrice(),
+                    imageUrl:
+                        product.imageUrl,
+                    quantity: 1,
                 });
             }
 
@@ -66,7 +89,9 @@ function ProductCard({ product }) {
                 error
             );
 
-            alert("Không thể thêm sản phẩm vào giỏ hàng.");
+            alert(
+                "Không thể thêm sản phẩm vào giỏ hàng."
+            );
         }
     };
 
@@ -78,20 +103,29 @@ function ProductCard({ product }) {
             >
                 <img
                     src={getProductImage()}
-                    alt={product.name || "Sản phẩm"}
+                    alt={
+                        product.name ||
+                        "Sản phẩm"
+                    }
                     onError={(event) => {
-                        event.currentTarget.onerror = null;
+                        event.currentTarget.onerror =
+                            null;
+
                         event.currentTarget.src =
                             "/img/default-product.jpg";
                     }}
                 />
             </Link>
 
-            <h3>{product.name}</h3>
+            <h3 className="product-card-common-name">
+                {product.name}
+            </h3>
 
             <p className="product-card-common-price">
-                {getProductPrice().toLocaleString("vi-VN")}
-                {"\u0111"}
+                {getProductPrice().toLocaleString(
+                    "vi-VN"
+                )}
+                đ
             </p>
 
             <div className="product-card-common-actions">
@@ -99,11 +133,13 @@ function ProductCard({ product }) {
                     type="button"
                     onClick={handleBuyNow}
                 >
-                    {"Mua ngay"}
+                    Mua ngay
                 </button>
 
-                <Link to={`/product/${product.id}`}>
-                    {"Xem chi ti\u1EBFt"}
+                <Link
+                    to={`/product/${product.id}`}
+                >
+                    Xem chi tiết
                 </Link>
             </div>
         </article>

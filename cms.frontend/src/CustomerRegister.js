@@ -1,54 +1,37 @@
-﻿
-import { useState } from "react";
-import {
-    Link,
-    useNavigate,
-} from "react-router-dom";
-
+﻿import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import axiosClient from "./api/axiosClient";
 import "./App.css";
 
 function CustomerRegister() {
     const navigate = useNavigate();
 
-    const [fullName, setFullName] =
-        useState("");
-
-    const [email, setEmail] =
-        useState("");
-
-    const [phone, setPhone] =
-        useState("");
-
-    const [address, setAddress] =
-        useState("");
-
-    const [password, setPassword] =
-        useState("");
-
-    const [isSubmitting, setIsSubmitting] =
-        useState(false);
+    const [fullName, setFullName] = useState("");
+    const [email, setEmail] = useState("");
+    const [phone, setPhone] = useState("");
+    const [address, setAddress] = useState("");
+    const [password, setPassword] = useState("");
+    const [isSubmitting, setIsSubmitting] = useState(false);
 
     const handleRegister = async (e) => {
         e.preventDefault();
 
+        // ĐÃ SỬA: Đổi 'password' thành 'passwordHash' để khớp với Backend
         const registerData = {
             fullName: fullName.trim(),
             email: email.trim().toLowerCase(),
             phone: phone.trim(),
             address: address.trim(),
-            password: password.trim(),
+            passwordHash: password.trim(),
         };
 
         if (
             registerData.fullName === "" ||
             registerData.email === "" ||
             registerData.phone === "" ||
-            registerData.password === ""
+            registerData.passwordHash === "" // Đã cập nhật kiểm tra theo tên mới
         ) {
-            alert(
-                "Vui lòng nhập đầy đủ họ tên, email, số điện thoại và mật khẩu."
-            );
+            alert("Vui lòng nhập đầy đủ họ tên, email, số điện thoại và mật khẩu.");
             return;
         }
 
@@ -57,47 +40,28 @@ function CustomerRegister() {
             return;
         }
 
-        if (registerData.password.length < 6) {
-            alert(
-                "Mật khẩu phải có ít nhất 6 ký tự."
-            );
+        if (password.length < 6) {
+            alert("Mật khẩu phải có ít nhất 6 ký tự.");
             return;
         }
 
         try {
             setIsSubmitting(true);
 
-            const response =
-                await axiosClient.post(
-                    "/Customers/register",
-                    registerData
-                );
-
-            const result =
-                response?.data ?? response;
-
-            console.log(
-                "Kết quả đăng ký:",
-                result
+            const response = await axiosClient.post(
+                "/Customers/register",
+                registerData
             );
 
-            alert(
-                result?.message ||
-                "Đăng ký thành công! Vui lòng đăng nhập."
-            );
-
+            const result = response?.data ?? response;
+            alert(result?.message || "Đăng ký thành công! Vui lòng đăng nhập.");
             navigate("/login");
         } catch (error) {
-            console.error(
-                "Lỗi đăng ký:",
-                error
-            );
-
+            console.error("Lỗi đăng ký:", error);
             const errorMessage =
                 error?.response?.data?.message ||
                 error?.message ||
                 "Đăng ký thất bại.";
-
             alert(errorMessage);
         } finally {
             setIsSubmitting(false);
@@ -107,103 +71,32 @@ function CustomerRegister() {
     return (
         <div className="auth-page">
             <AuthHeader />
-
             <main className="auth-container">
                 <div className="auth-breadcrumb">
-                    <Link to="/">
-                        Trang chủ
-                    </Link>
-
+                    <Link to="/">Trang chủ</Link>
                     <span>›</span>
-
-                    <strong>
-                        Đăng ký tài khoản
-                    </strong>
+                    <strong>Đăng ký tài khoản</strong>
                 </div>
 
                 <div className="auth-card">
                     <h1>Đăng ký</h1>
-
                     <p>
-                        Đã có tài khoản,{" "}
-                        <Link to="/login">
-                            đăng nhập tại đây
-                        </Link>
+                        Đã có tài khoản, <Link to="/login">đăng nhập tại đây</Link>
                     </p>
 
                     <form onSubmit={handleRegister}>
-                        <input
-                            type="text"
-                            placeholder="Họ tên"
-                            value={fullName}
-                            autoComplete="name"
-                            onChange={(e) =>
-                                setFullName(
-                                    e.target.value
-                                )
-                            }
-                        />
+                        <input type="text" placeholder="Họ tên" value={fullName} onChange={(e) => setFullName(e.target.value)} />
+                        <input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
+                        <input type="text" placeholder="Số điện thoại" value={phone} onChange={(e) => setPhone(e.target.value)} />
+                        <input type="text" placeholder="Địa chỉ" value={address} onChange={(e) => setAddress(e.target.value)} />
+                        <input type="password" placeholder="Mật khẩu" value={password} onChange={(e) => setPassword(e.target.value)} />
 
-                        <input
-                            type="email"
-                            placeholder="Email"
-                            value={email}
-                            autoComplete="email"
-                            onChange={(e) =>
-                                setEmail(
-                                    e.target.value
-                                )
-                            }
-                        />
-
-                        <input
-                            type="text"
-                            placeholder="Số điện thoại"
-                            value={phone}
-                            autoComplete="tel"
-                            onChange={(e) =>
-                                setPhone(
-                                    e.target.value
-                                )
-                            }
-                        />
-
-                        <input
-                            type="text"
-                            placeholder="Địa chỉ"
-                            value={address}
-                            autoComplete="street-address"
-                            onChange={(e) =>
-                                setAddress(
-                                    e.target.value
-                                )
-                            }
-                        />
-
-                        <input
-                            type="password"
-                            placeholder="Mật khẩu"
-                            value={password}
-                            autoComplete="new-password"
-                            onChange={(e) =>
-                                setPassword(
-                                    e.target.value
-                                )
-                            }
-                        />
-
-                        <button
-                            type="submit"
-                            disabled={isSubmitting}
-                        >
-                            {isSubmitting
-                                ? "Đang đăng ký..."
-                                : "Đăng ký"}
+                        <button type="submit" disabled={isSubmitting}>
+                            {isSubmitting ? "Đang đăng ký..." : "Đăng ký"}
                         </button>
                     </form>
                 </div>
             </main>
-
             <AuthFooter />
         </div>
     );

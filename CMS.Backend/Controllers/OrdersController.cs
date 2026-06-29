@@ -87,130 +87,443 @@ namespace CMS.Backend.Controllers
         // React gửi giỏ hàng lên API này để tạo Order + OrderDetail + trừ tồn kho
         [AllowAnonymous]
         [HttpPost]
-        public IActionResult CreateOrder(OrderCheckoutRequest request)
+        public async Task<IActionResult> CreateOrder(
+    OrderCheckoutRequest request
+)
         {
             if (request == null)
             {
-                return BadRequest(new { message = "Dữ liệu đặt hàng không hợp lệ" });
+                return BadRequest(new
+                {
+                    message = "Dữ liệu đặt hàng không hợp lệ"
+                });
             }
 
-            if (request.Items == null || !request.Items.Any())
+            if (
+                request.Items == null ||
+                request.Items.Count == 0
+            )
             {
-                return BadRequest(new { message = "Giỏ hàng đang trống" });
+                return BadRequest(new
+                {
+                    message = "Giỏ hàng đang trống"
+                });
             }
 
-            // Sử dụng Transaction để bọc toàn bộ quá trình xử lý, đảm bảo an toàn tuyệt đối cho kho hàng
-            using var transaction = _context.Database.BeginTransaction();
+            if (string.IsNullOrWhiteSpace(request.FullName))
+            {
+                return BadRequest(new
+                {
+                    message = "Vui lòng nhập họ tên khách hàng"
+                });
+            }
+
+            if (string.IsNullOrWhiteSpace(request.Email))
+            {
+                return BadRequest(new
+                {
+                    message = "Vui lòng nhập email khách hàng"
+                });
+            }
+
+            if (string.IsNullOrWhiteSpace(request.Phone))
+            {
+                return BadRequest(new
+                {
+                    message = "Vui lòng nhập số điện thoại"
+                });
+            }
+
+            if (string.IsNullOrWhiteSpace(request.Address))
+            {
+                return BadRequest(new
+                {
+                    message = "Vui lòng nhập địa chỉ nhận hàng"
+                });
+            }
+
+            using var transaction =
+                _context.Database.BeginTransaction();
 
             try
             {
                 Customer? customer = null;
 
-                if (request.CustomerId.HasValue && request.CustomerId.Value > 0)
+                if (
+                    request.CustomerId.HasValue &&
+                    request.CustomerId.Value > 0
+                )
                 {
-                    customer = _context.Customers.Find(request.CustomerId.Value);
+                    customer = _context.Customers.Find(
+                        request.CustomerId.Value
+                    );
+                }
+
+                var normalizedEmail =
+                    request.Email.Trim().ToLower();
+
+                if (customer == null)
+                {
+                    customer = _context.Customers
+                        .FirstOrDefault(
+                            c => c.Email.ToLower() ==
+                                 normalizedEmail
+                        );
                 }
 
                 if (customer == null)
                 {
-                    if (string.IsNullOrWhiteSpace(request.FullName))
+                    var rawPassword =
+                        string.IsNullOrWhiteSpace(request.Password)
+                            ? "123456"
+                            : request.Password;
+
+                    customer = new Customer
                     {
-                        return BadRequest(new { message = "Vui lòng nhập họ tên khách hàng" });
-                    }
+                        FullName = request.FullName,
+                        Email = request.Email.Trim().ToLower(),
+                        Phone = request.Phone,
+                        Address = request.Address,
 
-                    if (string.IsNullOrWhiteSpace(request.Email))
-                    {
-                        return BadRequest(new { message = "Vui lòng nhập email khách hàng" });
-                    }
+                        PasswordHash =
+                        BCrypt.Net.BCrypt.HashPassword(
+                            rawPassword
+                        )
+                    };
 
-                    customer = _context.Customers.FirstOrDefault(c => c.Email == request.Email);
+                    _context.Customers.Add(customer);
+                    _context.SaveChanges();
+                }
+                else
+                {
+                    // Cập nhật lại thông tin nhận hàng mới nhất
+                    customer.FullName =
+                        request.FullName.Trim();
 
-                    if (customer == null)
-                    {
-                        customer = new Customer
-                        {
-                            FullName = request.FullName,
-                            Email = request.Email,
-                            Phone = request.Phone,
-                            Address = request.Address,
-                            Password = string.IsNullOrWhiteSpace(request.Password) ? "123456" : request.Password
-                        };
+                    customer.Email =
+                        normalizedEmail;
 
-                        _context.Customers.Add(customer);
-                        _context.SaveChanges(); // Lưu customer để lấy ra CustomerId mới
-                    }
+                    customer.Phone =
+                        request.Phone.Trim();
+
+                    customer.Address =
+                        request.Address.Trim();
+
+                    _context.SaveChanges();
                 }
 
-                // Tạo đối tượng Order nhưng CHƯA SaveChanges vội
                 var order = new Order
                 {
                     CustomerId = customer.Id,
                     OrderDate = DateTime.Now,
-                    Status = 0, // 0 = Chờ duyệt
-                    Notes = $"Phương thức thanh toán: {request.PaymentMethod}. Ghi chú: {request.Note}"
+                    Status = 0,
+
+                    Notes =
+                        $"Phương thức thanh toán: " +
+                        $"{request.PaymentMethod}. " +
+                        $"Ghi chú: {request.Note}"
                 };
 
                 _context.Orders.Add(order);
-                _context.SaveChanges(); // Lưu để sinh ra order.Id hợp lệ cho các OrderDetail phía dưới
+                _context.SaveChanges();
 
                 decimal totalAmount = 0;
 
-                // Duyệt qua giỏ hàng để kiểm tra kho và thực hiện trừ số lượng
+                var emailItems =
+                    new List<string>();
+
+                // Xử lý toàn bộ sản phẩm trong giỏ hàng
                 foreach (var item in request.Items)
                 {
                     if (item.Quantity <= 0)
                     {
-                        return BadRequest(new { message = "Số lượng sản phẩm phải lớn hơn 0" });
+                        return BadRequest(new
+                        {
+                            message =
+                                "Số lượng sản phẩm phải lớn hơn 0"
+                        });
                     }
 
-                    var product = _context.Products.FirstOrDefault(p => p.Id == item.ProductId);
+                    var product = _context.Products
+                        .FirstOrDefault(
+                            p => p.Id == item.ProductId
+                        );
 
                     if (product == null)
                     {
-                        return BadRequest(new { message = $"Không tìm thấy sản phẩm ID = {item.ProductId}" });
+                        return BadRequest(new
+                        {
+                            message =
+                                $"Không tìm thấy sản phẩm " +
+                                $"ID = {item.ProductId}"
+                        });
                     }
 
-                    if (product.StockQuantity < item.Quantity)
+                    if (
+                        product.StockQuantity <
+                        item.Quantity
+                    )
                     {
-                        return BadRequest(new { message = $"Sản phẩm {product.Name} không đủ tồn kho" });
+                        return BadRequest(new
+                        {
+                            message =
+                                $"Sản phẩm {product.Name} " +
+                                "không đủ tồn kho"
+                        });
                     }
 
-                    // Tạo chi tiết đơn hàng
-                    var orderDetail = new OrderDetail
-                    {
-                        OrderId = order.Id,
-                        ProductId = product.Id,
-                        Quantity = item.Quantity,
-                        UnitPrice = product.Price
-                    };
+                    var itemTotal =
+                        product.Price *
+                        item.Quantity;
 
-                    // Thực hiện trừ kho trực tiếp trên thực thể sản phẩm
-                    product.StockQuantity -= item.Quantity;
-                    totalAmount += product.Price * item.Quantity;
+                    var orderDetail =
+                        new OrderDetail
+                        {
+                            OrderId = order.Id,
+                            ProductId = product.Id,
+                            Quantity = item.Quantity,
+                            UnitPrice = product.Price
+                        };
 
-                    _context.OrderDetails.Add(orderDetail);
+                    // Trừ tồn kho
+                    product.StockQuantity -=
+                        item.Quantity;
+
+                    // Cộng tổng tiền
+                    totalAmount += itemTotal;
+
+                    _context.OrderDetails.Add(
+                        orderDetail
+                    );
+
+                    emailItems.Add($@"
+                <tr>
+                    <td style='padding:10px;
+                               border:1px solid #dddddd;'>
+                        {product.Name}
+                    </td>
+
+                    <td style='padding:10px;
+                               border:1px solid #dddddd;
+                               text-align:center;'>
+                        {item.Quantity}
+                    </td>
+
+                    <td style='padding:10px;
+                               border:1px solid #dddddd;
+                               text-align:right;'>
+                        {product.Price:N0} đ
+                    </td>
+
+                    <td style='padding:10px;
+                               border:1px solid #dddddd;
+                               text-align:right;'>
+                        {itemTotal:N0} đ
+                    </td>
+                </tr>
+            ");
                 }
 
-                // Đẩy toàn bộ thay đổi (Tạo các OrderDetail + Trừ StockQuantity của các Product) xuống SQL Server cùng một lúc
+                // Chỉ lưu và commit sau khi xử lý hết giỏ hàng
                 _context.SaveChanges();
 
-                // Xác nhận Transaction thành công, cam kết thay đổi vào Database hoàn tất
                 transaction.Commit();
 
+                var customerEmail =
+                    customer.Email?.Trim();
+
+                var emailSent = false;
+
+                if (
+                    !string.IsNullOrWhiteSpace(
+                        customerEmail
+                    )
+                )
+                {
+                    var emailBody = $@"
+                <div style='
+                    font-family:Arial,sans-serif;
+                    max-width:700px;
+                    margin:auto;
+                    padding:24px;
+                    border:1px solid #dddddd;
+                '>
+                    <h2 style='color:#087654;'>
+                        NhuY SmartHome
+                    </h2>
+
+                    <p>
+                        Xin chào
+                        <strong>
+                            {customer.FullName}
+                        </strong>,
+                    </p>
+
+                    <p>
+                        Cảm ơn bạn đã đặt hàng
+                        tại NhuY SmartHome.
+                    </p>
+
+                    <h3>Thông tin đơn hàng</h3>
+
+                    <p>
+                        <strong>Mã đơn hàng:</strong>
+                        #{order.Id}
+                    </p>
+
+                    <p>
+                        <strong>Số điện thoại:</strong>
+                        {customer.Phone}
+                    </p>
+
+                    <p>
+                        <strong>Địa chỉ nhận hàng:</strong>
+                        {customer.Address}
+                    </p>
+
+                    <p>
+                        <strong>
+                            Phương thức thanh toán:
+                        </strong>
+                        {request.PaymentMethod}
+                    </p>
+
+                    <table style='
+                        width:100%;
+                        border-collapse:collapse;
+                    '>
+                        <thead>
+                            <tr style='
+                                background:#087654;
+                                color:#ffffff;
+                            '>
+                                <th style='
+                                    padding:10px;
+                                    border:1px solid #dddddd;
+                                '>
+                                    Sản phẩm
+                                </th>
+
+                                <th style='
+                                    padding:10px;
+                                    border:1px solid #dddddd;
+                                '>
+                                    Số lượng
+                                </th>
+
+                                <th style='
+                                    padding:10px;
+                                    border:1px solid #dddddd;
+                                '>
+                                    Đơn giá
+                                </th>
+
+                                <th style='
+                                    padding:10px;
+                                    border:1px solid #dddddd;
+                                '>
+                                    Thành tiền
+                                </th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {string.Join(
+                                        "",
+                                        emailItems
+                                    )}
+                        </tbody>
+                    </table>
+
+                    <h3 style='
+                        text-align:right;
+                        color:#ff6600;
+                    '>
+                        Tổng tiền:
+                        {totalAmount:N0} đ
+                    </h3>
+
+                    <p>
+                        Shop sẽ liên hệ với bạn
+                        để xác nhận và giao hàng.
+                    </p>
+
+                    <hr />
+
+                    <p style='
+                        font-size:13px;
+                        color:#666666;
+                    '>
+                        Hotline: 0909.000.000
+                        <br />
+
+                        Email:
+                        nhuyisupport@gmail.com
+                    </p>
+                </div>
+            ";
+
+                    try
+                    {
+                        await _emailService
+                            .SendEmailAsync(
+                                customerEmail,
+                                $"Xác nhận đơn hàng " +
+                                $"#{order.Id} - " +
+                                "NhuY SmartHome",
+                                emailBody
+                            );
+
+                        emailSent = true;
+                    }
+                    catch (
+                        Exception emailException
+                    )
+                    {
+                        Console.WriteLine(
+                            "Gửi email thất bại: " +
+                            emailException.Message
+                        );
+                    }
+                }
+
+                // Return phải nằm ngoài foreach và ngoài if email
                 return Ok(new
                 {
-                    message = "Đặt hàng thành công",
+                    message = emailSent
+                        ? "Đặt hàng thành công! " +
+                          "Thông tin đơn hàng đã được " +
+                          "gửi đến email của bạn."
+                        : "Đặt hàng thành công nhưng " +
+                          "chưa gửi được email xác nhận.",
+
                     orderId = order.Id,
                     customerId = customer.Id,
-                    customerName = customer.FullName,
-                    totalAmount = totalAmount
+                    customerName =
+                        customer.FullName,
+
+                    totalAmount,
+                    emailSent
                 });
             }
             catch (Exception ex)
             {
-                // Nếu có lỗi bất ngờ, hủy bỏ toàn bộ tiến trình (kho hàng được hoàn trả lại như cũ)
-                transaction.Rollback();
-                return StatusCode(500, new { message = "Lỗi hệ thống khi xử lý đơn hàng", error = ex.Message });
+                try
+                {
+                    transaction.Rollback();
+                }
+                catch
+                {
+                    // Transaction có thể đã kết thúc
+                }
+
+                return StatusCode(500, new
+                {
+                    message =
+                        "Lỗi hệ thống khi xử lý đơn hàng",
+
+                    error = ex.Message
+                });
             }
         }
         // GET: /api/Orders/customer/1
@@ -248,6 +561,7 @@ namespace CMS.Backend.Controllers
 
             return Ok(orders);
         }
+
 
         // PUT: /api/Orders/1
         [HttpPut("{id}")]
