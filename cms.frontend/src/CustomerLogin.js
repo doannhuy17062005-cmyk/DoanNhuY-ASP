@@ -1,5 +1,4 @@
-﻿
-import { useState } from "react";
+﻿import { useState } from "react";
 import { Link } from "react-router-dom";
 import axiosClient from "./api/axiosClient";
 import "./App.css";
@@ -25,32 +24,43 @@ function CustomerLogin() {
                 result
             );
 
+            /*
+                Có project axios trả dữ liệu nằm trong result.data,
+                có project axiosClient đã trả thẳng data.
+                Nên mình bắt cả 2 trường hợp cho chắc.
+            */
+            const responseData = result.data || result;
+
             const customerData =
-                result.customer || result;
+                responseData.customer ||
+                responseData.data ||
+                responseData;
 
-            if (!customerData.fullName) {
-                console.error(
-                    "API chưa trả fullName:",
-                    result
-                );
+            const customerName =
+                customerData.fullName ||
+                customerData.name ||
+                customerData.customerName ||
+                customerData.username ||
+                customerData.email ||
+                email.trim() ||
+                "Khách hàng";
 
-                alert(
-                    "Đăng nhập thành công nhưng chưa nhận được tên khách hàng."
-                );
-
-                return;
-            }
+            const saveCustomer = {
+                ...customerData,
+                fullName: customerName
+            };
 
             localStorage.setItem(
                 "customer",
-                JSON.stringify(customerData)
+                JSON.stringify(saveCustomer)
             );
 
             alert(
-                `Đăng nhập thành công! Xin chào ${customerData.fullName}`
+                `Đăng nhập thành công! Xin chào ${customerName}`
             );
 
-            window.location.href = "/";
+            // Đăng nhập xong chuyển thẳng vô trang Cửa hàng
+            window.location.href = "/products";
         } catch (error) {
             console.error(
                 "Lỗi đăng nhập:",
@@ -74,7 +84,7 @@ function CustomerLogin() {
         }
 
         alert(
-            `Yêu cầu lấy lại mật khẩu cho email ${ email } đã được ghi nhận.Vui lòng liên hệ quản trị viên để được hỗ trợ.`
+            `Yêu cầu lấy lại mật khẩu cho email ${email} đã được ghi nhận. Vui lòng liên hệ quản trị viên để được hỗ trợ.`
         );
     };
 
@@ -138,9 +148,7 @@ function CustomerLogin() {
                     <button
                         type="button"
                         className="auth-forgot-button"
-                        onClick={
-                            handleForgotPassword
-                        }
+                        onClick={handleForgotPassword}
                     >
                         Quên mật khẩu
                     </button>
@@ -153,6 +161,18 @@ function CustomerLogin() {
 }
 
 function AuthHeader() {
+    const customerText =
+        localStorage.getItem("customer");
+
+    const customer = customerText
+        ? JSON.parse(customerText)
+        : null;
+
+    const handleLogout = () => {
+        localStorage.removeItem("customer");
+        window.location.href = "/products";
+    };
+
     return (
         <header className="auth-header">
             <div className="auth-header-main">
@@ -181,17 +201,39 @@ function AuthHeader() {
                 </div>
 
                 <div className="login-register-links">
-                    <span>👤</span>
+                    {customer ? (
+                        <>
+                            <span>👤</span>
 
-                    <Link to="/login">
-                        Đăng nhập
-                    </Link>
+                            <span>
+                                Xin chào, {customer.fullName}
+                            </span>
 
-                    <span>/</span>
+                            <span>/</span>
 
-                    <Link to="/register">
-                        Đăng ký
-                    </Link>
+                            <button
+                                type="button"
+                                className="logout-link-button"
+                                onClick={handleLogout}
+                            >
+                                Đăng xuất
+                            </button>
+                        </>
+                    ) : (
+                        <>
+                            <span>👤</span>
+
+                            <Link to="/login">
+                                Đăng nhập
+                            </Link>
+
+                            <span>/</span>
+
+                            <Link to="/register">
+                                Đăng ký
+                            </Link>
+                        </>
+                    )}
                 </div>
 
                 <Link
@@ -260,7 +302,7 @@ function AuthFooter() {
         }
 
         alert(
-            `Bạn đã gửi email nhận khuyến mãi thành công: ${ subscribeEmail } `
+            `Bạn đã gửi email nhận khuyến mãi thành công: ${subscribeEmail}`
         );
 
         setEmailSubscribe("");
@@ -349,19 +391,19 @@ function AuthFooter() {
                         Hỗ trợ khách hàng
                     </h4>
 
-                    <Link to="/shopping-guide">
+                    <Link to="/info/huong-dan-mua-hang">
                         Hướng dẫn mua hàng
                     </Link>
 
-                    <Link to="/warranty">
+                    <Link to="/info/chinh-sach-bao-hanh">
                         Chính sách bảo hành
                     </Link>
 
-                    <Link to="/returns">
+                    <Link to="/info/chinh-sach-doi-tra">
                         Chính sách đổi trả
                     </Link>
 
-                    <Link to="/student-support">
+                    <Link to="/info/ho-tro-sinh-vien">
                         Hỗ trợ sinh viên
                     </Link>
                 </div>

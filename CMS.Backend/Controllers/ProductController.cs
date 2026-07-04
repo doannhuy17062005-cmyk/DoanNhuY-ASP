@@ -26,12 +26,41 @@ namespace CMS.Backend.Controllers
         // =========================
         // DANH SÁCH SẢN PHẨM
         // =========================
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(int page = 1)
         {
+            int pageSize = 8;
+
+            if (page < 1)
+            {
+                page = 1;
+            }
+
+            int totalProducts = await _context.Products.CountAsync();
+
+            int totalPages = (int)Math.Ceiling(
+                totalProducts / (double)pageSize
+            );
+
+            if (totalPages == 0)
+            {
+                totalPages = 1;
+            }
+
+            if (page > totalPages)
+            {
+                page = totalPages;
+            }
+
             var products = await _context.Products
                 .Include(p => p.CategoryProduct)
                 .OrderByDescending(p => p.Id)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
                 .ToListAsync();
+
+            ViewBag.CurrentPage = page;
+            ViewBag.TotalPages = totalPages;
+            ViewBag.TotalProducts = totalProducts;
 
             return View(products);
         }

@@ -7836,3 +7836,16 @@ img {
         min-width: 950px !important;
     }
 }
+.logout-link-button {
+    border: none;
+    background: transparent;
+    color: inherit;
+    font-size: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    padding: 0;
+}
+
+    .logout-link-button:hover {
+        color: #ff8c00;
+    }
